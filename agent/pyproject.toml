@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "golem"
+version = "0.1.0"
+description = "Golem – lokální AI agent pro Golem OS (NixOS), mluví česky"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+golem = "golem.cli:main"
+golem-agentd = "golem.daemon:main"
+golem-helper = "golem.helper:main"
+
+[tool.setuptools]
+packages = ["golem"]
