@@ -1,0 +1,83 @@
+// Golem Tvůrce – vytvoří přenosnou verzi Golem OS na externí SSD.
+//
+// Aplikace je malá: samotný systém (obraz disku) stáhne z bein.cz/golem podle
+// manifestu, ověří kontrolní součty, zapíše na vybraný disk a zkontroluje zápis.
+// Ovládá se v prohlížeči (lokální stránka na 127.0.0.1).
+package main
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"time"
+)
+
+func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "zapis":
+			os.Exit(cmdWrite(os.Args[2:]))
+		case "disky":
+			list, err := disks()
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			out, _ := json.MarshalIndent(list, "", "  ")
+			fmt.Println(string(out))
+			return
+		case "verze", "-verze", "--version":
+			fmt.Println("Golem Tvůrce", appVersion)
+			return
+		}
+	}
+
+	manifestURL := flag.String("manifest", envOr("GOLEM_MANIFEST", defaultManifestURL), "adresa manifest.json")
+	port := flag.Int("port", 0, "port lokální stránky (0 = libovolný volný)")
+	noBrowser := flag.Bool("bez-prohlizece", false, "neotevírat prohlížeč automaticky")
+	flag.Parse()
+
+	srv := newServer(*manifestURL)
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Nelze spustit lokální stránku:", err)
+		os.Exit(1)
+	}
+	url := fmt.Sprintf("http://127.0.0.1:%d/", ln.Addr().(*net.TCPAddr).Port)
+	fmt.Println("Golem Tvůrce běží na", url, "(zavřením tohoto okna aplikaci ukončíš)")
+	if !*noBrowser {
+		go func() { time.Sleep(300 * time.Millisecond); openBrowser(url) }()
+	}
+	go srv.idleExit(30 * time.Minute)
+	httpSrv := &http.Server{Handler: srv.routes(), ReadHeaderTimeout: 10 * time.Second}
+	if err := httpSrv.Serve(ln); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func envOr(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return def
+}
+
+func cmdWrite(args []string) int {
+	fs := flag.NewFlagSet("zapis", flag.ExitOnError)
+	jobPath := fs.String("uloha", "", "soubor s úlohou (JSON)")
+	fs.Parse(args)
+	job, err := readJob(*jobPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Nelze načíst úlohu:", err)
+		return 2
+	}
+	if err := runJob(job); err != nil {
+		fmt.Fprintln(os.Stderr, "Chyba:", err)
+		return 1
+	}
+	return 0
+}

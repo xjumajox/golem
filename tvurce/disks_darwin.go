@@ -1,0 +1,191 @@
+//go:build darwin
+
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+)
+
+// isTranslated: běží aplikace přes Rosettu na Macu s Apple Silicon?
+func isTranslated() bool {
+	out, err := exec.Command("sysctl", "-n", "sysctl.proc_translated").Output()
+	return err == nil && strings.TrimSpace(string(out)) == "1"
+}
+
+func info(dev string) (map[string]any, error) {
+	out, err := exec.Command("diskutil", "info", "-plist", dev).Output()
+	if err != nil {
+		return nil, fmt.Errorf("diskutil info %s: %v", dev, err)
+	}
+	v, err := parsePlist(bytes.NewReader(out))
+	if err != nil {
+		return nil, err
+	}
+	m, _ := v.(map[string]any)
+	return m, nil
+}
+
+// bootPhysicalDisk najde fyzický disk, ze kterého běží macOS (přes APFS kontejner).
+func bootPhysicalDisks() map[string]bool {
+	res := map[string]bool{}
+	root, err := info("/")
+	if err != nil {
+		return res
+	}
+	parent := plistString(root, "ParentWholeDisk")
+	res[parent] = true
+	if p, err := info(parent); err == nil {
+		if stores, ok := p["APFSPhysicalStores"].([]any); ok {
+			for _, s := range stores {
+				if sm, ok := s.(map[string]any); ok {
+					st := plistString(sm, "APFSPhysicalStore")
+					if i := strings.LastIndex(st, "s"); i > 4 {
+						st = st[:i]
+					}
+					res[st] = true
+				}
+			}
+		}
+	}
+	return res
+}
+
+func listDisks() ([]Disk, error) {
+	out, err := exec.Command("diskutil", "list", "-plist", "physical").Output()
+	if err != nil {
+		return nil, fmt.Errorf("diskutil list: %v", err)
+	}
+	v, err := parsePlist(bytes.NewReader(out))
+	if err != nil {
+		return nil, err
+	}
+	top, _ := v.(map[string]any)
+	whole, _ := top["WholeDisks"].([]any)
+	boot := bootPhysicalDisks()
+	var res []Disk
+	for _, w := range whole {
+		id, _ := w.(string)
+		m, err := info(id)
+		if err != nil {
+			continue
+		}
+		if plistString(m, "VirtualOrPhysical") == "Virtual" {
+			continue
+		}
+		name := plistString(m, "MediaName")
+		if name == "" {
+			name = plistString(m, "IORegistryEntryName")
+		}
+		bus := plistString(m, "BusProtocol")
+		internal := plistBool(m, "Internal")
+		ext := !internal || plistBool(m, "RemovableMedia") || plistBool(m, "Removable") || bus == "USB" || bus == "Thunderbolt"
+		res = append(res, Disk{
+			ID:       id,
+			Path:     "/dev/r" + id,
+			Name:     strings.TrimSpace(name),
+			Size:     plistInt(m, "TotalSize", "Size"),
+			Bus:      bus,
+			External: ext,
+			System:   boot[id],
+		})
+	}
+	return res, nil
+}
+
+func prepareDisk(d *Disk) error {
+	if isTest(d) {
+		return nil
+	}
+	_, err := run("diskutil", "unmountDisk", "force", "/dev/"+d.ID)
+	return err
+}
+
+func openDiskWrite(d *Disk) (*os.File, error) { return os.OpenFile(d.Path, os.O_RDWR, 0) }
+func openDiskRead(d *Disk) (*os.File, error)  { return os.Open(d.Path) }
+
+func finishDisk(d *Disk) error {
+	if isTest(d) {
+		return nil
+	}
+	exec.Command("sync").Run()
+	return nil
+}
+
+// Jen Mac s procesorem Intel má firmware pro čipy Wi-Fi v Macích s T2.
+func macFirmwareAvailable() bool {
+	if runtime.GOARCH != "amd64" || isTranslated() {
+		return false
+	}
+	st, err := os.Stat("/usr/share/firmware/wifi")
+	return err == nil && st.IsDir()
+}
+
+// copyMacFirmware zkopíruje firmware Wi-Fi a Bluetooth z tohoto Macu na EFI oddíl
+// nového disku. Linux ho při startu na Macu s čipem T2 načte (viz nix/portable.nix).
+func copyMacFirmware(d *Disk, log func(string)) error {
+	if isTest(d) || !macFirmwareAvailable() {
+		return nil
+	}
+	esp := d.ID + "s1"
+	run("diskutil", "mount", esp)
+	m, err := info(esp)
+	if err != nil {
+		return err
+	}
+	mp := plistString(m, "MountPoint")
+	if mp == "" {
+		return fmt.Errorf("EFI oddíl nového disku se nepodařilo připojit")
+	}
+	dst := filepath.Join(mp, "golem", "apple-firmware")
+	for _, sub := range []string{"wifi", "bluetooth"} {
+		src := filepath.Join("/usr/share/firmware", sub)
+		if _, err := os.Stat(src); err != nil {
+			continue
+		}
+		log("kopíruji " + src)
+		if err := copyTree(src, filepath.Join(dst, sub)); err != nil {
+			return err
+		}
+	}
+	exec.Command("sync").Run()
+	run("diskutil", "unmountDisk", "/dev/"+d.ID)
+	run("diskutil", "eject", "/dev/"+d.ID)
+	return nil
+}
+
+func copyTree(src, dst string) error {
+	return filepath.Walk(src, func(p string, fi os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, p)
+		target := filepath.Join(dst, rel)
+		if fi.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		if !fi.Mode().IsRegular() {
+			return nil
+		}
+		in, err := os.Open(p)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		out, err := os.Create(target)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(out, in); err != nil {
+			out.Close()
+			return err
+		}
+		return out.Close()
+	})
+}

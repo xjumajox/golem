@@ -3,7 +3,8 @@
 Pořadí (pozdější přepisuje dřívější):
   1. vestavěné výchozí hodnoty
   2. /etc/golem/config.json  (generuje NixOS modul)
-  3. ~/.config/golem/config.json  (uživatelská nastavení, např. zvolený model)
+  3. /var/lib/golem/config.json  (automatický výběr modelu podle hardwaru)
+  4. ~/.config/golem/config.json  (uživatelská nastavení, např. zvolený model)
 """
 
 from __future__ import annotations
@@ -32,6 +33,16 @@ DEFAULTS: dict[str, Any] = {
     "helper": "golem-helper",
     "flake_dir": "/etc/nixos",
     "flake_host": "golem",
+    "vosk_model": "/var/lib/golem/modely/vosk-model-small-cs-0.4-rhasspy",
+    "wake_words": ["golem"],
+    "wake_confidence": 0.55,
+    "tier_models": {
+        "velky": "qwen3.8:27b",
+        "stredni": "gemma4:12b",
+        "maly": "qwen3.5:9b",
+        "mini": "qwen3.5:4b",
+        "nano": "qwen3.5:2b",
+    },
 }
 
 
@@ -46,6 +57,10 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 def system_config_path() -> Path:
     return Path(os.environ.get("GOLEM_SYSTEM_CONFIG", "/etc/golem/config.json"))
+
+
+def auto_config_path() -> Path:
+    return Path(os.environ.get("GOLEM_AUTO_CONFIG", "/var/lib/golem/config.json"))
 
 
 def user_config_path() -> Path:
@@ -74,12 +89,13 @@ def socket_path() -> Path:
 def load() -> dict[str, Any]:
     cfg = dict(DEFAULTS)
     cfg.update(_read_json(system_config_path()))
+    cfg.update(_read_json(auto_config_path()))
     cfg.update(_read_json(user_config_path()))
     return cfg
 
 
-def save_user(updates: dict[str, Any]) -> None:
-    path = user_config_path()
+def save_user(updates: dict[str, Any], path: Path | None = None) -> None:
+    path = path or user_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     current = _read_json(path)
     current.update(updates)

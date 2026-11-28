@@ -29,10 +29,96 @@ se tenhle Golem před každým riskantním krokem zeptá.
 | Jazykový model | **Ollama** (0.40) s modelem podle tvé grafické karty, viz níže |
 | Rozpoznávání řeči | **whisper.cpp** s modelem `large-v3-turbo`, nastavený na češtinu |
 | Hlas | **Piper**, český hlas `cs_CZ-jirka-medium` |
+| Probouzecí slovo | **Vosk** (malý český model, 44 MB) pozná jen slovo „Golem“ |
 | Agent | `golem-agentd`: uživatelská služba s nástroji pro soubory, příkazy, software, služby a aplikace |
 | Klient | `golem`: chat v terminálu a hlasový režim (`golem --hlas`) |
 | Pomocník | `golem-helper`: jediná věc, která smí do systému jako root. Umí jen 5 přesně daných operací. |
 | Plocha | GNOME v češtině. **Super+G** otevře Golema, **Super+Shift+G** hlasový režim. |
+
+## Dvě podoby Golem OS
+
+1. **Přenosná verze na externím SSD** (doporučená): aplikace **Golem Tvůrce** ji zapíše
+   na SSD a ten pak nabootuje na libovolném 64bitovém PC (Intel/AMD) i na Macu s procesorem Intel.
+   Velikost AI modelu se při každém startu vybere podle počítače, ke kterému je SSD připojený.
+2. **Instalace na vnitřní disk** z instalačního ISO (viz „Jak to rozjet – ISO“ níže).
+
+## Probouzecí slovo „Golem“
+
+Stačí říct **„Golem, …“** a pokračovat větou, nebo říct jen „Golem“, počkat na pípnutí
+a pak mluvit. Golem odpoví nahlas. Akce, které něco mění, potvrdíš hlasem („ano“ / „ne“)
+a zároveň se ukáže oznámení na ploše.
+
+- Poslouchání běží úsporně: malý model Vosk zná jen slovo „golem“ (gramatika), přesný
+  Whisper se spouští až po něm.
+- Nic se neukládá ani neposílá. GNOME při používání mikrofonu ukazuje ikonu v horní liště.
+- Vypnutí: `golem --naslouchani ne`, zapnutí: `golem --naslouchani ano`.
+  Úplně vypnout pro celý systém: `golem.voice.wakeWord.enable = false;`.
+
+## Přenosná verze: Golem Tvůrce a web bein.cz/golem
+
+```
+bein.cz/golem/
+├── index.html, web.css, web.js, fonty/   web (stránka ke stažení a návod)
+├── manifest.json                          popis aktuální verze (verze, velikost, SHA-256 částí)
+├── stahnout/
+│   ├── GolemTvurce-Windows.exe            ~7 MB
+│   ├── GolemTvurce-macOS.zip              ~6 MB (Intel i Apple Silicon v jedné aplikaci)
+│   └── golem-tvurce-linux                 ~7 MB
+└── obraz/golem-os-0.2.0-x86_64.img.gz.000…  obraz disku po částech (~1 GB)
+```
+
+**Co Golem Tvůrce dělá:**
+1. Načte `https://bein.cz/golem/manifest.json`.
+2. Nabídne jen externí disky. Systémový disk počítače nikdy, vnitřní disky jen po zaškrtnutí.
+3. Zeptá se na jméno a heslo. Heslo se hned převede na otisk SHA-512 crypt, na disk se nikdy nezapíše čitelně.
+4. Stáhne obraz po částech: ověří SHA-256 každé části i celku, přerušené stahování naváže
+   a obraz si nechá v mezipaměti pro další disky.
+5. Požádá o práva správce (UAC na Windows, heslo na macOS, pkexec na Linuxu) a zapíše obraz.
+   Do připraveného bloku v obraze přitom vepíše uživatele, ze kterého se při prvním startu vytvoří účet.
+6. Přečte zapsaná data zpět a porovná je.
+7. Na Macu s procesorem Intel zkopíruje ovladače Wi-Fi a Bluetooth z macOS na EFI oddíl.
+   Potřebují je Macy s čipem T2 a kvůli licenci Apple nesmí být v obrazu.
+
+Ovládá se v prohlížeči: aplikace spustí lokální stránku na `127.0.0.1`, chráněnou náhodným
+tokenem, aby ji nemohl zneužít jiný web. Je napsaná v Go jen se standardní knihovnou.
+
+**Přenosný systém (`nix/portable.nix`):**
+- UEFI, zavaděč systemd-boot bez zápisu do NVRAM cizích počítačů. Při prvním startu se oddíl roztáhne na celé SSD.
+- Grafika přes Vulkan (Intel, AMD i NVIDIA přes ovladač NVK), jinak běží na procesoru.
+- `golem-vyber-model` při každém startu zjistí RAM a VRAM a vybere model:
+
+  | Úroveň | Model | Kdy |
+  |---|---|---|
+  | velky | qwen3.8:27b | GPU ≥ 20 GB |
+  | stredni | gemma4:12b | GPU ≥ 10 GB |
+  | maly | qwen3.5:9b | GPU ≥ 6 GB, nebo jen CPU a ≥ 14 GB RAM |
+  | mini | qwen3.5:4b | slabší stroje, ≥ 8 GB RAM |
+  | nano | qwen3.5:2b | nouzově |
+
+  Chybějící model se stáhne na pozadí a mezitím se použije největší už stažený, který se vejde.
+  Ruční volba (`golem --model`) má přednost.
+- Položka **mac-t2** v nabídce při startu: jádro z nixos-hardware pro Macy s T2
+  (klávesnice, touchpad, zvuk) a načtení Wi-Fi firmwaru z EFI oddílu.
+- Na disku je kompletní `/etc/nixos` se zamčenými verzemi, ze kterých byl obraz sestaven
+  (ověřeno: vyhodnotí se přesně na stejný systém). Instalace programů a návraty verzí tak
+  fungují stejně jako na nainstalovaném systému.
+
+### Vydání nové verze na bein.cz/golem
+
+Možnost A: **GitHub Actions** (doporučuji). Repozitář nahraj na GitHub a spusť workflow
+„Vydání Golem OS“. Sestaví obraz (ve virtuálním stroji s KVM), aplikace i web a výsledek
+uloží jako artefakt. Pokud nastavíš tajemství `FTP_SERVER`, `FTP_UZIVATEL` a `FTP_HESLO`,
+rovnou ho nahraje do `/golem` (manifest až nakonec).
+
+Možnost B: **vlastní Linux s Nixem a KVM**:
+```bash
+scripts/vydat.sh          # → dist/golem/  (celé nahraj na server do /golem/)
+```
+
+První sestavení trvá dlouho (hlavně jádro pro Macy s T2, kompiluje se ze zdrojáků) a potřebuje
+zhruba 40 GB místa. Obraz má rozbalený přibližně 12–16 GB, ke stažení po kompresi asi 4–6 GB.
+Zkontroluj, že tvůj webhosting takové soubory a takový přenos dat zvládne. Když ne, obraz
+může ležet jinde (např. GitHub Releases) – v `manifest.json` stačí změnit adresy částí.
 
 ## Velikost modelu (podle grafické karty)
 
@@ -171,9 +257,40 @@ nix/package.nix              # Python balíček agenta (testy běží při sesta
 installer/golem-instalace.sh # český instalátor
 agent/golem/                 # agent: cli, daemon, agent, tools, policy, voice, helper, czech_test
 agent/tests/                 # testy včetně falešného Ollama serveru
+nix/portable.nix             # přenosná verze na SSD (PC + Intel Mac, mac-t2)
+nix/portable-image.nix       # sestavení obrazu disku
+nix/vosk.nix                 # Vosk pro probouzecí slovo
+tvurce/                      # aplikace Golem Tvůrce (Go) + build.sh
+web/                         # web pro bein.cz/golem
+scripts/vydat.sh             # připraví dist/golem/ k nahrání
+.github/workflows/vydani.yml # automatické vydání
 ```
 
 ## Co je ověřené a co ještě ne
+
+Verze 0.2 (přenosná verze, probouzecí slovo, Golem Tvůrce, web):
+- 35 testů agenta prochází, včetně probouzecího slova s hlasovým potvrzením (s napodobeným
+  mikrofonem a Voskem), výběru modelu podle hardwaru a prvního spuštění.
+- Testy Golem Tvůrce procházejí: SHA-512 crypt proti OpenSSL i oficiálním vektorům,
+  stahování s přerušením a navázáním, zápis s vepsáním uživatele, odmítnutí změněného
+  disku a celá cesta přes API.
+- Celý postup jsem vyzkoušel od začátku do konce: `scripts/vydat.sh` s testovacím obrazem,
+  web server, aplikace ovládaná v Chrome, stažení 9 částí, zápis na testovací „disk“
+  a kontrola bajt po bajtu.
+- Obraz přenosné verze, specializace mac-t2 a ISO se v Nixu bez chyby vyhodnotí.
+  `/etc/nixos` v obrazu se vyhodnotí na identický systém.
+- Aplikace jsou sestavené pro Windows (PE), Linux (ELF) a macOS (universal Mach-O
+  x86_64 + arm64 v balíčku .app).
+
+Neověřené (vyžaduje skutečný hardware a stavbu obrazu, která tady nejde):
+- Skutečné sestavení obrazu a boot na PC a Macu, zápis na reálné SSD ve Windows a macOS.
+- Jak spolehlivě Vosk rozpozná „Golem“ v různých prostředích. Práh se ladí volbou `wake_confidence`.
+- Aplikace nejsou podepsané. macOS a Windows při prvním spuštění varují, postup je na webu.
+  Pro veřejné šíření doporučuji Apple Developer ID (99 USD/rok, podpis a notarizace)
+  a certifikát pro podepisování kódu na Windows.
+- Disk přenosné verze není šifrovaný. Šifrování (LUKS s heslem při startu) je kandidát na další verzi.
+
+Verze 0.1:
 
 Ověřené:
 - Všech 22 testů agenta prochází: bezpečnostní pravidla, smyčka agenta, potvrzování,

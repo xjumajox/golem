@@ -11,14 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-TMP = tempfile.mkdtemp()
-os.environ["HOME"] = TMP
-os.environ["XDG_CONFIG_HOME"] = f"{TMP}/.config"
-os.environ["XDG_DATA_HOME"] = f"{TMP}/.local/share"
-os.environ["XDG_RUNTIME_DIR"] = f"{TMP}/run"
-os.environ["GOLEM_SYSTEM_CONFIG"] = f"{TMP}/neexistuje.json"
-os.environ["GOLEM_NO_WATCHDOG"] = "1"
-os.makedirs(f"{TMP}/run", exist_ok=True)
+from _env import TMP  # noqa: E402
 
 from golem import config as gconfig  # noqa: E402
 from golem import helper, tools  # noqa: E402

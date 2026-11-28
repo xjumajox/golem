@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="golem-token" content="{{TOKEN}}">
+  <title>Golem Tvůrce</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<main class="ramec">
+  <header class="hlava">
+    <div class="znacka">Golem <span>Tvůrce</span></div>
+    <div class="krok" id="krok" aria-live="polite"></div>
+  </header>
+
+  <!-- Načítání / chyba manifestu -->
+  <section id="s-nacitani">
+    <h1>Připravuji se…</h1>
+    <p class="vedlejsi" id="nacitani-text">Zjišťuji nejnovější verzi Golem OS.</p>
+    <div class="akce" id="nacitani-akce" hidden>
+      <button id="znovu-nacist">Zkusit znovu</button>
+    </div>
+  </section>
+
+  <!-- 1: disk -->
+  <section id="s-disk" hidden>
+    <h1>Na který disk mám Golem OS zapsat?</h1>
+    <p>Připoj externí SSD. Golem OS na něm poběží na jakémkoli počítači s procesorem Intel nebo AMD a na Macu s procesorem Intel.</p>
+    <p class="vedlejsi mala" id="info-verze"></p>
+    <ul class="disky" id="disky"></ul>
+    <p class="vedlejsi" id="zadne-disky" hidden>Nevidím žádný vhodný disk. Připoj SSD a klikni na Obnovit seznam.</p>
+    <label class="zaskrtavatko mala"><input type="checkbox" id="vse"> Zobrazit i vnitřní disky tohoto počítače</label>
+    <div class="akce">
+      <button id="disk-dal" disabled>Pokračovat</button>
+      <button class="odkaz" id="obnovit">Obnovit seznam</button>
+    </div>
+  </section>
+
+  <!-- 2: účet -->
+  <section id="s-ucet" hidden>
+    <h1>Kdo bude Golem používat?</h1>
+    <p>Takhle se budeš na disku přihlašovat. Heslo zůstane jen na tomto počítači a na disku – na disk se uloží jen jeho otisk.</p>
+    <form id="ucet-form" novalidate>
+      <div class="pole">
+        <label for="jmeno">Tvoje jméno</label>
+        <input type="text" id="jmeno" autocomplete="name" maxlength="80" placeholder="např. Petr Novák">
+      </div>
+      <div class="pole">
+        <label for="uzivatel">Uživatelské jméno</label>
+        <input type="text" id="uzivatel" autocomplete="username" maxlength="31" spellcheck="false" autocapitalize="off">
+        <span class="napoveda">Malá písmena bez diakritiky, číslice, - a _.</span>
+      </div>
+      <div class="pole">
+        <label for="heslo">Heslo</label>
+        <input type="password" id="heslo" autocomplete="new-password">
+      </div>
+      <div class="pole">
+        <label for="heslo2">Heslo znovu</label>
+        <input type="password" id="heslo2" autocomplete="new-password">
+      </div>
+      <label class="zaskrtavatko" id="firmware-volba" hidden>
+        <input type="checkbox" id="firmware" checked>
+        <span>Zkopírovat ovladače Wi-Fi a Bluetooth z tohoto Macu.<br>
+          <span class="vedlejsi mala">Bez nich nebude na Macích s čipem T2 (2018–2020) fungovat Wi-Fi. Kopírují se jen na tvůj disk.</span></span>
+      </label>
+      <p class="chyba-text" id="ucet-chyba" role="alert"></p>
+      <div class="akce">
+        <button type="submit">Pokračovat</button>
+        <button type="button" class="odkaz" data-zpet="s-disk">Zpět</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 3: potvrzení -->
+  <section id="s-potvrzeni" hidden>
+    <h1>Zkontroluj to prosím</h1>
+    <dl class="shrnuti">
+      <dt>Disk</dt><dd id="p-disk"></dd>
+      <dt>Uživatel</dt><dd id="p-uzivatel"></dd>
+      <dt>Golem OS</dt><dd id="p-verze"></dd>
+      <dt>Stáhne se</dt><dd id="p-stahne"></dd>
+    </dl>
+    <div class="varovani">
+      <p><strong>Všechno, co je teď na disku <span id="p-disk2"></span>, se smaže.</strong> Fotky, dokumenty i jiné systémy. Vrátit to nejde.</p>
+    </div>
+    <label class="zaskrtavatko"><input type="checkbox" id="rozumim"> Rozumím a data na tomto disku nepotřebuji.</label>
+    <p class="chyba-text" id="potvrzeni-chyba" role="alert"></p>
+    <div class="akce">
+      <button class="nebezpecne" id="spustit" disabled>Smazat disk a vytvořit Golem OS</button>
+      <button class="odkaz" data-zpet="s-ucet">Zpět</button>
+    </div>
+  </section>
+
+  <!-- 4: průběh -->
+  <section id="s-prubeh" hidden>
+    <h1 id="prubeh-nadpis">Vytvářím Golem OS</h1>
+    <p class="vedlejsi">Disk neodpojuj a počítač neuspávej. Stahování můžeš přerušit, zápis už ne.</p>
+    <ol class="faze" id="faze"></ol>
+    <div class="akce">
+      <button class="druhe" id="zrusit">Přerušit stahování</button>
+    </div>
+  </section>
+
+  <!-- hotovo -->
+  <section id="s-hotovo" hidden>
+    <h1>Golem OS je na disku</h1>
+    <p>Disk můžeš odpojit. Při prvním startu se Golem během pár minut nastaví a stáhne jazykový model vhodný pro daný počítač – k tomu potřebuje jednou připojení k internetu.</p>
+    <h2 class="znacka">Spuštění na PC</h2>
+    <ol class="navod">
+      <li>Připoj disk a zapni nebo restartuj počítač.</li>
+      <li>Hned po zapnutí opakovaně mačkej klávesu nabídky spouštění – podle výrobce <kbd>F12</kbd>, <kbd>F11</kbd>, <kbd>F8</kbd> nebo <kbd>Esc</kbd>.</li>
+      <li>Vyber disk se jménem SSD (často s označením UEFI).</li>
+    </ol>
+    <h2 class="znacka">Spuštění na Macu s procesorem Intel</h2>
+    <ol class="navod">
+      <li>Připoj disk, zapni Mac a hned drž klávesu <kbd>⌥ Option</kbd>.</li>
+      <li>Vyber ikonu <em>EFI Boot</em>.</li>
+      <li>Na Macu s čipem T2 (2018–2020) zvol v nabídce položku s označením <em>mac-t2</em>. Předtím je potřeba jednou povolit spouštění z externích disků v Utilitě pro zabezpečení spouštění.</li>
+    </ol>
+    <div class="akce">
+      <button id="dalsi">Vytvořit další disk</button>
+      <button class="odkaz" id="konec">Zavřít Golem Tvůrce</button>
+    </div>
+  </section>
+
+  <!-- chyba -->
+  <section id="s-chyba" hidden>
+    <h1>Tohle se nepovedlo</h1>
+    <p id="chyba-zprava"></p>
+    <div class="akce">
+      <button id="chyba-znovu">Začít znovu</button>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

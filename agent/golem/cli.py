@@ -256,6 +256,28 @@ def cmd_model(cfg: dict[str, Any], name: str | None) -> int:
     return 0
 
 
+def cmd_wake(value: str) -> int:
+    from .wake import disabled_flag
+    flag = disabled_flag()
+    systemctl = ["systemctl", "--user"]
+    if value == "ne":
+        flag.parent.mkdir(parents=True, exist_ok=True)
+        flag.touch()
+        subprocess.run(systemctl + ["stop", "golem-naslouchani"], check=False)
+        print("Probouzecí slovo je vypnuté. Mikrofon se neposlouchá.")
+    elif value == "ano":
+        flag.unlink(missing_ok=True)
+        subprocess.run(systemctl + ["restart", "golem-naslouchani"], check=False)
+        print("Probouzecí slovo je zapnuté. Řekni „Golem…“ a pak, co potřebuješ.")
+    else:
+        state = subprocess.run(systemctl + ["is-active", "golem-naslouchani"], capture_output=True, text=True).stdout.strip()
+        if flag.exists():
+            print("Probouzecí slovo je vypnuté (golem --naslouchani ano).")
+        else:
+            print(f"Probouzecí slovo je zapnuté, služba: {state or 'neznámý stav'}.")
+    return 0
+
+
 HELP = """\
 Příkazy:
   /novy        začít novou konverzaci
@@ -392,6 +414,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--stav", action="store_true", help="zkontrolovat, že vše běží")
     p.add_argument("--model", nargs="?", const="", metavar="NÁZEV", help="zobrazit / přepnout jazykový model")
     p.add_argument("--test-cestiny", nargs="*", metavar="MODEL", help="otestovat češtinu a nástroje stažených modelů")
+    p.add_argument("--naslouchani", nargs="?", const="", choices=["", "ano", "ne"], metavar="ano|ne",
+                   help="zapnout/vypnout probouzecí slovo „Golem“ (bez hodnoty zobrazí stav)")
     p.add_argument("--primo", action="store_true", help="nepoužívat službu golem-agent, běžet v tomto procesu")
     args = p.parse_args(argv)
     cfg = gconfig.load()
@@ -400,6 +424,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_status(cfg)
     if args.model is not None:
         return cmd_model(cfg, args.model or None)
+    if args.naslouchani is not None:
+        return cmd_wake(args.naslouchani)
     if args.test_cestiny is not None:
         from .czech_test import run as run_test
         return run_test(cfg, args.test_cestiny)
