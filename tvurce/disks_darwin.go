@@ -109,11 +109,28 @@ func prepareDisk(d *Disk) error {
 	return err
 }
 
-// openDiskWrite otevře surový disk. macOS od verze 10.15 nepustí na /dev/rdiskN ani roota,
-// dokud aplikace nemá povolený Úplný přístup k disku – chyba je pak „operation not permitted“
-// (EPERM). Uživateli k tomu dáme návod, samotná hláška mu nic neřekne.
+// authopen je systémový nástroj Applu, který otevře zařízení a předá nám otevřený soubor.
+const authopenPath = "/usr/libexec/authopen"
+
+// openRaw otevře surové zařízení. macOS od verze 10.15 nepustí náš vlastní proces na /dev/rdiskN
+// ani jako roota („operation not permitted“, EPERM). Systémovému authopen to ale dovolí, proto
+// při EPERM zkusíme otevřít přes něj a převezmeme otevřený popisovač (viz openViaHelper).
+func openRaw(path string, flag int) (*os.File, error) {
+	f, err := os.OpenFile(path, flag, 0)
+	if err == nil || !errors.Is(err, syscall.EPERM) {
+		return f, err
+	}
+	af, aerr := openViaHelper(authopenPath, path, flag)
+	if aerr != nil {
+		return nil, fmt.Errorf("%w; authopen: %v", err, aerr)
+	}
+	return af, nil
+}
+
+// openDiskWrite otevře surový disk k zápisu. Když ani authopen nepomůže, je to skoro jistě
+// chybějící Úplný přístup k disku – uživateli k tomu dáme návod, samotná hláška mu nic neřekne.
 func openDiskWrite(d *Disk) (*os.File, error) {
-	f, err := os.OpenFile(d.Path, os.O_RDWR, 0)
+	f, err := openRaw(d.Path, os.O_RDWR)
 	if err != nil && !isTest(d) {
 		// prepareDisk disk odpojil. Když se na něj nepodaří zapsat, vrať ho zpátky do Finderu,
 		// ať uživateli nezůstane „zmizelý“ (zatím se na něj nic nezapsalo).
@@ -128,7 +145,7 @@ func openDiskWrite(d *Disk) (*os.File, error) {
 	}
 	return f, err
 }
-func openDiskRead(d *Disk) (*os.File, error) { return os.Open(d.Path) }
+func openDiskRead(d *Disk) (*os.File, error) { return openRaw(d.Path, os.O_RDONLY) }
 
 func finishDisk(d *Disk) error {
 	if isTest(d) {
