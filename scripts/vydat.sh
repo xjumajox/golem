@@ -76,7 +76,7 @@ cp -r web/. "$dist/"
 
 cat <<EOT
 
-Hotovo. Obsah složky dist/golem/ nahraj na server do /golem/ (adresa https://bein.cz/golem/):
+Hotovo. Obsah složky dist/golem/ (ne samotnou složku) nahraj tak, aby byl vidět na https://bein.cz/golem/:
 $(cd "$dist" && find . -type f | sort | sed 's/^\./  golem/')
 
 Tip: nejdřív nahraj obraz a stahnout/, až nakonec manifest.json – aplikace tak nikdy

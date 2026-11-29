@@ -65,5 +65,13 @@ jobs:
           FTP_PASS: ${{ secrets.FTP_PASS }}
         run: |
           sudo apt-get install -y lftp
-          # manifest.json až nakonec
-          lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "set ssl:verify-certificate yes; mirror -R --exclude manifest.json --delete --verbose dist/golem /golem; put -O /golem dist/golem/manifest.json; bye"
+          # FTP účet míří přímo do bein.cz/golem/, takže cíl je kořen účtu ("."), ne složka /golem.
+          # Mazání (--delete) jen ve složkách obraz a stahnout, které patří vydání; ostatní soubory
+          # v kořeni (např. .htaccess) se nikdy nemažou. --no-perms: hosting CHMOD nedovoluje.
+          # manifest.json až nakonec.
+          cmd="set ssl:verify-certificate yes"
+          cmd="$cmd; mirror -R --no-perms --verbose --exclude manifest.json -x '^obraz/' -x '^stahnout/' dist/golem ."
+          cmd="$cmd; mirror -R --no-perms --verbose --delete dist/golem/obraz obraz"
+          cmd="$cmd; mirror -R --no-perms --verbose --delete dist/golem/stahnout stahnout"
+          cmd="$cmd; put -O . dist/golem/manifest.json; bye"
+          lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "$cmd"

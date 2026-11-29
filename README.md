@@ -108,11 +108,13 @@ tokenem, aby ji nemohl zneužít jiný web. Je napsaná v Go jen se standardní 
 Možnost A: **GitHub Actions** (doporučuji). Repozitář nahraj na GitHub a spusť workflow
 „Vydání Golem OS“. Sestaví obraz (ve virtuálním stroji s KVM), aplikace i web a výsledek
 uloží jako artefakt. Pokud nastavíš tajemství `FTP_SERVER`, `FTP_USER` a `FTP_PASS`,
-rovnou ho nahraje do `/golem` (manifest až nakonec).
+rovnou ho nahraje (manifest až nakonec). FTP účet musí mířit přímo do složky `bein.cz/golem/`,
+nahrává se do jeho kořene. Mazání se týká jen složek `obraz/` a `stahnout/`, jiné soubory
+v kořeni (třeba `.htaccess`) zůstanou.
 
 Možnost B: **vlastní Linux s Nixem a KVM**:
 ```bash
-scripts/vydat.sh          # → dist/golem/  (celé nahraj na server do /golem/)
+scripts/vydat.sh          # → dist/golem/  (jeho obsah nahraj tak, aby byl vidět na bein.cz/golem/)
 ```
 
 První sestavení trvá dlouho (hlavně jádro pro Macy s T2, kompiluje se ze zdrojáků) a potřebuje
