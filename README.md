@@ -282,7 +282,8 @@ Verze 0.2 (přenosná verze, probouzecí slovo, Golem Tvůrce, web):
 - Obraz přenosné verze, specializace mac-t2 a ISO se v Nixu bez chyby vyhodnotí.
   `/etc/nixos` v obrazu se vyhodnotí na identický systém.
 - Aplikace jsou sestavené pro Windows (PE), Linux (ELF) a macOS (universal Mach-O
-  x86_64 + arm64 v balíčku .app).
+  x86_64 + arm64 v balíčku .app). Intel část macOS se staví Go 1.22 (poslední verze, která
+  běží na macOS 10.15 Catalina), takže aplikace funguje od macOS 10.15.
 
 Neověřené (vyžaduje skutečný hardware a stavbu obrazu, která tady nejde):
 - Skutečné sestavení obrazu a boot na PC a Macu, zápis na reálné SSD ve Windows a macOS.

@@ -21,7 +21,10 @@ echo "  Linux"
 GOOS=linux GOARCH=amd64 go build -ldflags "$ld" -o "$out/golem-tvurce-linux" .
 
 echo "  macOS"
-GOOS=darwin GOARCH=amd64 go build -ldflags "$ld" -o "$tmp/mac-amd64" .
+# Intel část se staví Go 1.22: je to poslední verze, jejíž binárky běží na macOS 10.15 Catalina
+# (od Go 1.23 vyžadují macOS 11). Část pro Apple Silicon (macOS 11+) jde aktuálním Go.
+# Go si potřebnou verzi samo stáhne (GOTOOLCHAIN), jde přepsat proměnnou GO_INTEL_MAC.
+GOTOOLCHAIN=${GO_INTEL_MAC:-go1.22.12} GOOS=darwin GOARCH=amd64 go build -ldflags "$ld" -o "$tmp/mac-amd64" .
 GOOS=darwin GOARCH=arm64 go build -ldflags "$ld" -o "$tmp/mac-arm64" .
 app="$tmp/Golem Tvůrce.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
