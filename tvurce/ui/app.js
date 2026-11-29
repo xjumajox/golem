@@ -248,9 +248,17 @@ function alertInline(msg) { $("prubeh-nadpis").textContent = msg; }
 
 $("dalsi").onclick = () => { state.disk = null; load(); };
 $("chyba-znovu").onclick = () => load();
-$("konec").onclick = async () => {
+async function zavritTvurce() {
   try { await api("/api/konec", {}); } catch (e) {}
+  clearInterval(state.heartbeat);
+  clearInterval(state.poll);
   document.body.innerHTML = '<main class="ramec"><h1>Golem Tvůrce je zavřený.</h1><p>Toto okno můžeš zavřít.</p></main>';
-};
+}
+$("konec").onclick = zavritTvurce;
+$("chyba-konec").onclick = zavritTvurce;
+
+// Dokud je okno otevřené, hlásíme se aplikaci. Když se hlášení na pár minut ztratí (okno jsme
+// zavřeli), aplikace se sama ukončí. Při zápisu na disk se neukončí nikdy.
+state.heartbeat = setInterval(() => { api("/api/ping").catch(() => {}); }, 15000);
 
 load();

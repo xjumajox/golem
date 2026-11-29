@@ -82,6 +82,10 @@ bein.cz/golem/
 Ovládá se v prohlížeči: aplikace spustí lokální stránku na `127.0.0.1`, chráněnou náhodným
 tokenem, aby ji nemohl zneužít jiný web. Je napsaná v Go jen se standardní knihovnou.
 
+Ukončení: tlačítkem „Zavřít Golem Tvůrce“ (na obrazovce Hotovo i Chyba). Když zavřeš jen okno
+prohlížeče, aplikace se sama ukončí asi za 5 minut (okno se jí každých 15 s hlásí přes
+`/api/ping`; parametr `-necinnost` lhůtu mění). Během zápisu na disk se nikdy sama neukončí.
+
 **Přenosný systém (`nix/portable.nix`):**
 - UEFI, zavaděč systemd-boot bez zápisu do NVRAM cizích počítačů. Při prvním startu se oddíl roztáhne na celé SSD.
 - Grafika přes Vulkan (Intel, AMD i NVIDIA přes ovladač NVK), jinak běží na procesoru.

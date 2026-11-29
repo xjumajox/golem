@@ -130,6 +130,11 @@ func (s *server) routes() http.Handler {
 		s.loadManifest()
 		s.handleStatus(w, r)
 	}))
+	// Okno prohlížeče se sem pravidelně hlásí, dokud je otevřené (guard si zapamatuje čas).
+	// Když se hlášení přestane ozývat, aplikace se sama ukončí – viz idleExit.
+	mux.HandleFunc("/api/ping", s.guard(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, map[string]bool{"ok": true})
+	}))
 	mux.HandleFunc("/api/konec", s.guard(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]bool{"ok": true})
 		go func() { time.Sleep(300 * time.Millisecond); os.Exit(0) }()
@@ -366,13 +371,18 @@ func (s *server) work(ctx context.Context, m *Manifest, d *Disk, req *createReq)
 	}
 }
 
-// idleExit ukončí aplikaci, když je okno prohlížeče dlouho zavřené a nic se neděje.
+// isIdle: nikdo se neozval déle než `after` a neprobíhá zápis na disk.
+func (s *server) isIdle(after time.Duration) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.busy && time.Since(s.lastSeen) > after
+}
+
+// idleExit ukončí aplikaci, když je okno prohlížeče zavřené (přestalo se hlásit) a nic se neděje.
+// Během zápisu na disk se aplikace nikdy sama neukončí.
 func (s *server) idleExit(after time.Duration) {
-	for range time.Tick(time.Minute) {
-		s.mu.Lock()
-		idle := !s.busy && time.Since(s.lastSeen) > after
-		s.mu.Unlock()
-		if idle {
+	for range time.Tick(10 * time.Second) {
+		if s.isIdle(after) {
 			os.Exit(0)
 		}
 	}

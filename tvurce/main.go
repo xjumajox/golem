@@ -38,6 +38,7 @@ func main() {
 	manifestURL := flag.String("manifest", envOr("GOLEM_MANIFEST", defaultManifestURL), "adresa manifest.json")
 	port := flag.Int("port", 0, "port lokální stránky (0 = libovolný volný)")
 	noBrowser := flag.Bool("bez-prohlizece", false, "neotevírat prohlížeč automaticky")
+	idle := flag.Duration("necinnost", 5*time.Minute, "po jak dlouhé době bez okna prohlížeče se aplikace sama ukončí")
 	flag.Parse()
 
 	srv := newServer(*manifestURL)
@@ -47,11 +48,12 @@ func main() {
 		os.Exit(1)
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", ln.Addr().(*net.TCPAddr).Port)
-	fmt.Println("Golem Tvůrce běží na", url, "(zavřením tohoto okna aplikaci ukončíš)")
+	fmt.Println("Golem Tvůrce běží na", url)
+	fmt.Println("Ukončíš ho tlačítkem v okně nebo zavřením tohoto okna. Když zavřeš jen okno prohlížeče, ukončí se sám asi za", *idle)
 	if !*noBrowser {
 		go func() { time.Sleep(300 * time.Millisecond); openBrowser(url) }()
 	}
-	go srv.idleExit(30 * time.Minute)
+	go srv.idleExit(*idle)
 	httpSrv := &http.Server{Handler: srv.routes(), ReadHeaderTimeout: 10 * time.Second}
 	if err := httpSrv.Serve(ln); err != nil {
 		fmt.Fprintln(os.Stderr, err)
