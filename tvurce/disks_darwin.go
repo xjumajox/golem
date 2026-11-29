@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 )
 
 // isTranslated: běží aplikace přes Rosettu na Macu s Apple Silicon?
@@ -107,8 +109,21 @@ func prepareDisk(d *Disk) error {
 	return err
 }
 
-func openDiskWrite(d *Disk) (*os.File, error) { return os.OpenFile(d.Path, os.O_RDWR, 0) }
-func openDiskRead(d *Disk) (*os.File, error)  { return os.Open(d.Path) }
+// openDiskWrite otevře surový disk. macOS od verze 10.15 nepustí na /dev/rdiskN ani roota,
+// dokud aplikace nemá povolený Úplný přístup k disku – chyba je pak „operation not permitted“
+// (EPERM). Uživateli k tomu dáme návod, samotná hláška mu nic neřekne.
+func openDiskWrite(d *Disk) (*os.File, error) {
+	f, err := os.OpenFile(d.Path, os.O_RDWR, 0)
+	if errors.Is(err, syscall.EPERM) {
+		return nil, fmt.Errorf("macOS nepustilo Golem Tvůrce zapisovat na disk (%v). "+
+			"Povol mu Úplný přístup k disku: přesuň Golem Tvůrce do složky Aplikace, otevři "+
+			"Předvolby systému → Zabezpečení a soukromí → Soukromí → Úplný přístup k disku "+
+			"(na novějším macOS Nastavení systému → Soukromí a zabezpečení), odemkni zámek, "+
+			"klikni na + a přidej Golem Tvůrce. Pak ho úplně zavři, spusť znovu a zkus to ještě jednou", err)
+	}
+	return f, err
+}
+func openDiskRead(d *Disk) (*os.File, error) { return os.Open(d.Path) }
 
 func finishDisk(d *Disk) error {
 	if isTest(d) {

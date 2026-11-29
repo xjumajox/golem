@@ -88,6 +88,10 @@ konfigurace (ISO, přenosný obraz včetně mac-t2, příklady CPU/NVIDIA/AMD) s
 2. Nabootovat SSD na reálném PC a na Macu s Intelem (i T2). Ověřit růst oddílu, první start,
    výběr modelu a hlas.
 3. Vyzkoušet zápis Golem Tvůrcem na Windows a macOS (offline disk ve Windows, `/dev/rdiskN`, ESP mount).
+   Zjištěno na Catalině 10.15.8: zápis na `/dev/rdiskN` selže s „operation not permitted“ i po zadání
+   hesla správce, dokud aplikace nemá Úplný přístup k disku (Tvůrce teď ukáže návod). Neověřeno, že
+   samotné přidání aplikace stačí (zápis dělá potomek spuštěný přes osascript); jinak zvážit
+   `/usr/libexec/authopen` (fd přes socket) místo spouštění celého zapisovače jako root.
 4. Odladit práh probouzecího slova (`wake_confidence`) a falešné poplachy.
 
 ## Plán dalšího vývoje
