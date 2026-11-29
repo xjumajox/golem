@@ -36,7 +36,7 @@ tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0
                              (UAC/osascript/pkexec), kontrola čtením zpět, Mac firmware Wi-Fi
 web/                         web pro bein.cz/golem (Literata, paleta mlha/kámen/hlína/šém/plamen)
 scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částech, manifest, aplikace, web)
-.github/workflows/vydani.yml vydání na GitHub Actions (KVM), volitelně FTP (tajemství FTP_SERVER/FTP_UZIVATEL/FTP_HESLO)
+.github/workflows/vydani.yml vydání na GitHub Actions (KVM), volitelně FTP (tajemství FTP_SERVER/FTP_USER/FTP_PASS)
 ```
 
 ## Důležité invarianty (nerozbít)

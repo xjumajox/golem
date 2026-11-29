@@ -107,7 +107,7 @@ tokenem, aby ji nemohl zneužít jiný web. Je napsaná v Go jen se standardní 
 
 Možnost A: **GitHub Actions** (doporučuji). Repozitář nahraj na GitHub a spusť workflow
 „Vydání Golem OS“. Sestaví obraz (ve virtuálním stroji s KVM), aplikace i web a výsledek
-uloží jako artefakt. Pokud nastavíš tajemství `FTP_SERVER`, `FTP_UZIVATEL` a `FTP_HESLO`,
+uloží jako artefakt. Pokud nastavíš tajemství `FTP_SERVER`, `FTP_USER` a `FTP_PASS`,
 rovnou ho nahraje do `/golem` (manifest až nakonec).
 
 Možnost B: **vlastní Linux s Nixem a KVM**:
