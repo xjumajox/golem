@@ -114,6 +114,11 @@ func prepareDisk(d *Disk) error {
 // (EPERM). Uživateli k tomu dáme návod, samotná hláška mu nic neřekne.
 func openDiskWrite(d *Disk) (*os.File, error) {
 	f, err := os.OpenFile(d.Path, os.O_RDWR, 0)
+	if err != nil && !isTest(d) {
+		// prepareDisk disk odpojil. Když se na něj nepodaří zapsat, vrať ho zpátky do Finderu,
+		// ať uživateli nezůstane „zmizelý“ (zatím se na něj nic nezapsalo).
+		exec.Command("diskutil", "mountDisk", "/dev/"+d.ID).Run()
+	}
 	if errors.Is(err, syscall.EPERM) {
 		return nil, fmt.Errorf("macOS nepustilo Golem Tvůrce zapisovat na disk (%v). "+
 			"Povol mu Úplný přístup k disku: přesuň Golem Tvůrce do složky Aplikace, otevři "+
