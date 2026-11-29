@@ -1,16 +1,29 @@
 # Sestaví obraz Golem OS, aplikace Golem Tvůrce a web; volitelně nahraje na bein.cz přes FTP.
 # Spuštění: záložka Actions → „Vydání Golem OS“ → Run workflow (nebo push značky v*).
+#
+# Dva režimy:
+#   • běžný (prevzit_beh prázdné): sestaví všechno od nuly (trvá hodiny), volitelně nahraje;
+#   • jen nahrání (prevzit_beh = ID dřívějšího běhu): nic se nesestavuje, vezme se hotový
+#     artefakt golem-web z toho běhu, zkontroluje se podle manifestu a nahraje se na server.
 name: Vydání Golem OS
 
 on:
   workflow_dispatch:
     inputs:
       nahrat:
-        description: "Nahrát na server (potřebuje tajemství FTP_SERVER, FTP_USER, FTP_PASS)"
+        description: "Nahrát na server po sestavení (potřebuje tajemství FTP_SERVER, FTP_USER, FTP_PASS)"
         type: boolean
         default: false
+      prevzit_beh:
+        description: "JEN NAHRÁNÍ BEZ SESTAVOVÁNÍ: ID dřívějšího běhu s artefaktem golem-web (číslo na konci adresy běhu). Nahrává se vždy. Nechte prázdné pro běžné sestavení."
+        type: string
+        default: ""
   push:
     tags: ["v*"]
+
+permissions:
+  contents: read
+  actions: read # stažení artefaktu z dřívějšího běhu
 
 jobs:
   vydani:
@@ -19,46 +32,91 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # --- Sestavení (přeskočí se, když se přebírá hotový artefakt) ---------------------
       - name: Uvolnit místo na disku
+        if: ${{ !inputs.prevzit_beh }}
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           sudo docker image prune --all --force || true
           df -h /
 
       - name: Povolit KVM (sestavení obrazu běží ve virtuálním stroji)
+        if: ${{ !inputs.prevzit_beh }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 
       - uses: cachix/install-nix-action@v31
+        if: ${{ !inputs.prevzit_beh }}
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
             system-features = nixos-test benchmark big-parallel kvm
 
       - uses: actions/setup-go@v5
+        if: ${{ !inputs.prevzit_beh }}
         with:
           go-version: "1.24"
 
       - name: Testy (agent i Golem Tvůrce)
+        if: ${{ !inputs.prevzit_beh }}
         run: |
           nix build .#golem --print-build-logs
           cd tvurce && go test ./...
 
       - name: Sestavit vydání
+        if: ${{ !inputs.prevzit_beh }}
         run: |
           sudo apt-get install -y pigz
           scripts/vydat.sh
 
       - name: Uložit jako artefakt
+        if: ${{ !inputs.prevzit_beh }}
         uses: actions/upload-artifact@v4
         with:
           name: golem-web
           path: dist/golem
           retention-days: 7
 
+      # --- Převzetí hotového vydání z dřívějšího běhu --------------------------------
+      - name: Stáhnout hotový artefakt z dřívějšího běhu
+        if: ${{ inputs.prevzit_beh }}
+        uses: actions/download-artifact@v4
+        with:
+          name: golem-web
+          path: dist/golem
+          run-id: ${{ inputs.prevzit_beh }}
+          github-token: ${{ github.token }}
+
+      # --- Kontrola a nahrání ------------------------------------------------------------
+      - name: Zkontrolovat obsah podle manifestu
+        if: ${{ inputs.nahrat || inputs.prevzit_beh }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, sys
+          root = "dist/golem"
+          m = json.load(open(os.path.join(root, "manifest.json"), encoding="utf-8"))
+          print("verze", m["verze"], "| částí:", len(m["obraz"]["casti"]))
+          for c in m["obraz"]["casti"]:
+              p = os.path.join(root, c["url"])
+              if not os.path.isfile(p) or os.path.getsize(p) != c["velikost"]:
+                  sys.exit(f"Chybí nebo má jinou velikost: {c['url']}")
+              h = hashlib.sha256()
+              with open(p, "rb") as f:
+                  for b in iter(lambda: f.read(1 << 20), b""):
+                      h.update(b)
+              if h.hexdigest() != c["sha256"]:
+                  sys.exit(f"Nesedí kontrolní součet: {c['url']}")
+              print("ok", c["url"])
+          for f in ("index.html", "web.css", "web.js"):
+              if not os.path.isfile(os.path.join(root, f)):
+                  sys.exit(f"Chybí {f}")
+          if not os.listdir(os.path.join(root, "stahnout")):
+              sys.exit("Složka stahnout je prázdná")
+          PY
+
       - name: Nahrát na bein.cz
-        if: ${{ inputs.nahrat }}
+        if: ${{ inputs.nahrat || inputs.prevzit_beh }}
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USER: ${{ secrets.FTP_USER }}
