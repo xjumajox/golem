@@ -132,14 +132,20 @@ se smazal cizí `GolemTvurce-macOSold.zip`). Potom vydána jen oprava zápisu na
    s právy správce přes osascript (druhé heslo, jen na Macu s firmwarem); jeho selhání je jen
    upozornění na obrazovce „Hotovo“ (`Progress.Warning`), ne chyba. Firmware se kopíruje jen na Macu
    s čipem T2 (`macIsT2`, `system_profiler SPiBridgeDataType`).
-   **Start z SSD:** na iMacu (Catalina, Crucial BX500 uvnitř = zřejmě bez T2) se disk po zápisu v nabídce
-   ⌥ Option nezobrazil. Platný obraz ověřen (ochranný MBR, CRC GPT, FAT32, `EFI/BOOT/BOOTX64.EFI`,
-   položky zavaděče, UUID), na disku prošla kontrola čtením zpět. Přidáno: `gpt.go` (záloha GPT na konec
-   disku) a návod pro T2 na obrazovce „Hotovo“ (bez povolení v Utilitě pro zabezpečení spouštění se
-   externí disk na T2 vůbec neukáže). Když nabídka disk pořád nezobrazí, zjistit na Macu:
-   `system_profiler SPHardwareDataType | grep -E "Model Identifier|Boot ROM"`,
+   **Start z SSD (ověřeno 2026-11-30):** zápis Tvůrcem 5a5b784 na iMacu (Catalina 10.15.8) doběhl, kontrola
+   čtením zpět prošla a Mac z disku nabootoval (⌥ Option → EFI Boot). Předchozí zápis (bez `gpt.go`) se
+   v nabídce ⌥ Option vůbec neukázal; platný obraz byl ověřen (ochranný MBR, CRC GPT, FAT32,
+   `EFI/BOOT/BOOTX64.EFI`, položky zavaděče, UUID), takže pravděpodobná příčina byla záloha GPT uprostřed
+   disku (`gpt.go` ji přesouvá na konec disku) – není ale jisté, že to byla jediná změna. Na T2 Macu se
+   externí disk bez povolení v Utilitě pro zabezpečení spouštění vůbec neukáže (návod je na obrazovce „Hotovo“).
+   Když by se disk jinde neukázal: `system_profiler SPHardwareDataType | grep -E "Model Identifier|Boot ROM"`,
    `sudo gpt -r show /dev/diskN`, `diskutil info diskN | grep -i "block size"`.
-   Kopírování firmwaru **neověřeno na Macu.** Když ani to nepomůže: stabilní podpis aplikace (Developer ID), případně
+   **Systém po startu zatím neotestován:** uživatel má jen bezdrátovou klávesnici a myš Apple (Bluetooth),
+   které se v Linuxu musí napřed spárovat, a GDM nemá automatické přihlášení – bez USB klávesnice se nedá
+   přihlásit. Ověřit: první start (vytvoření účtu, růst oddílu, výběr modelu), Bluetooth/Wi-Fi na starém
+   iMacu (firmware Broadcom?), hlas. Nápady pro příští sestavení obrazu (jen po odsouhlasení): Bluetooth
+   a firmware Broadcom v konfiguraci, snazší první přihlášení (automatické přihlášení účtu z Tvůrce).
+   Kopírování firmwaru T2 **neověřeno na Macu.** Když ani to nepomůže: stabilní podpis aplikace (Developer ID), případně
    zapisovač přes Terminál (`sudo golem-tvurce zapis -uloha …`).
    Nativní okno macOS (`tvurce/mac`): v CI na macOS runneru prošlo `--self-test` (okno načte stránku
    enginu, ping 200, ad-hoc podpis platný). **Na skutečné Catalině 10.15 neověřeno.** Zbývá: zařadit
