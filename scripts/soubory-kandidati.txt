@@ -1,0 +1,7 @@
+https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin
+https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin
+https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin
+https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+https://huggingface.co/rhasspy/piper-voices/resolve/main/cs/cs_CZ/jirka/medium/cs_CZ-jirka-medium.onnx
+https://huggingface.co/rhasspy/piper-voices/resolve/main/cs/cs_CZ/jirka/medium/cs_CZ-jirka-medium.onnx.json
+https://alphacephei.com/vosk/models/vosk-model-small-cs-0.4-rhasspy.zip
