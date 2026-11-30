@@ -25,7 +25,11 @@ func TestSha512CryptAgainstOpenSSL(t *testing.T) {
 	}
 	for _, pw := range []string{"golem", "Příliš žluťoučký kůň", strings.Repeat("dlouhé heslo ", 12), "a"} {
 		salt := randomSalt(16)
-		out, err := exec.Command("openssl", "passwd", "-6", "-salt", salt, pw).Output()
+		// Heslo jde přes standardní vstup, ne přes argument: Windows předává argumenty přes
+		// kódovou stránku a OpenSSL by dostal rozbitou diakritiku (hash by se lišil jen v testu).
+		cmd := exec.Command("openssl", "passwd", "-6", "-salt", salt, "-stdin")
+		cmd.Stdin = strings.NewReader(pw + "\n")
+		out, err := cmd.Output()
 		if err != nil {
 			t.Fatal(err)
 		}
