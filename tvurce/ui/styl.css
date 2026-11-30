@@ -1,42 +1,54 @@
 /* Golem Tvůrce – vzhled sdílí paletu s webem bein.cz/golem.
    Mlha (pozadí), kámen (text), hlína (vedlejší text), šém (inkoust – akce),
    plamen (jen „Golem pracuje / poslouchá“). */
-@font-face {
-  font-family: "Literata";
-  src: url("fonty/literata-latin-ext-opsz-normal.woff2") format("woff2");
-  font-weight: 200 900;
-  font-display: swap;
-  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Literata";
-  src: url("fonty/literata-latin-opsz-normal.woff2") format("woff2");
-  font-weight: 200 900;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
+/* Průvodce Golem OS – vzhled podle grafického manuálu 4.0 (tmavý Obsidian, světlý Daylight). */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap;
+  src: url("fonty/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap;
+  src: url("fonty/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-display: swap;
+  src: url("fonty/space-grotesk-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-display: swap;
+  src: url("fonty/space-grotesk-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap;
+  src: url("fonty/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap;
+  src: url("fonty/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 :root {
-  --mlha: #e8eae6;
-  --papir: #f6f7f4;
-  --kamen: #23282d;
-  --hlina: #5f594e;
-  --hlina-svetla: #c9c6bd;
-  --sem: #2f3e9e;
-  --sem-tmavy: #222e7a;
-  --plamen: #e9b23b;
-  --chyba: #a3261b;
-  --ok: #2f6b3e;
-  --serif: "Literata", "Iowan Old Style", "Georgia", serif;
-  --ui: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  /* Barvy a písma podle grafického manuálu Golem OS 4.0 (tmavý Obsidian). Staré názvy proměnných
+     zůstávají, ať se nemusí přepisovat celý soubor. */
+  color-scheme: dark;
+  --mlha: #090D12;          /* background */
+  --papir: #101921;         /* surface */
+  --papir-vyssi: #182530;   /* surfaceRaised */
+  --kamen: #E3EDF5;         /* text */
+  --hlina: #A6B8C6;         /* muted */
+  --hlina-svetla: #354653;  /* border */
+  --sem: #64D5FF;           /* accent */
+  --sem-tmavy: #92E3FF;     /* zvýrazněné najetí */
+  --inkoust: #07131D;       /* accentInk */
+  --plamen: #92E3FF;        /* focus */
+  --chyba: #FF8792;
+  --ok: #74DBB4;
+  --ember: #FF9655;
+  --ui: Inter, "Noto Sans", system-ui, sans-serif;
+  --display: "Space Grotesk", var(--ui);
+  --mono: "JetBrains Mono", monospace;
+  --serif: var(--ui);
 }
 
 * { box-sizing: border-box; }
 html { background: var(--mlha); color: var(--kamen); }
 body {
   margin: 0;
-  font: 400 1.125rem/1.6 var(--serif);
-  font-optical-sizing: auto;
+  font: 400 1rem/1.6 var(--ui);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -54,25 +66,27 @@ body {
   margin-bottom: 3rem;
 }
 .znacka {
-  font-size: 1.3rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font: 600 0.95rem var(--display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sem);
 }
-.znacka span { font-weight: 300; color: var(--hlina); }
+.znacka span { font-weight: 500; color: var(--kamen); }
 .krok { font-family: var(--ui); font-size: 0.9rem; color: var(--hlina); }
 
 h1 {
-  font-size: clamp(2rem, 5vw, 2.75rem);
-  font-weight: 350;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-family: var(--display);
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
   margin: 0 0 1rem;
-  font-variation-settings: "opsz" 72;
 }
+h2.znacka { font: 500 0.78rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sem); margin: 2rem 0 0.4rem; }
 p { margin: 0 0 1rem; max-width: 36em; }
 .vedlejsi { color: var(--hlina); }
 .mala { font-size: 0.95rem; }
-.upozorneni { border-left: 3px solid var(--plamen); padding: 0.1rem 0 0.1rem 0.9rem; font-size: 0.95rem; }
+.upozorneni { border-left: 3px solid var(--ember); padding: 0.1rem 0 0.1rem 0.9rem; font-size: 0.95rem; }
 .patka { margin: 3rem 0 0; font-size: 0.8rem; color: var(--hlina); }
 
 /* --- seznam disků --- */
@@ -91,7 +105,7 @@ p { margin: 0 0 1rem; max-width: 36em; }
 .disky .velikost { font-variant-numeric: tabular-nums; }
 .disky .popis { grid-column: 2 / 4; font-family: var(--ui); font-size: 0.9rem; color: var(--hlina); }
 .disky li.zakazany label { cursor: not-allowed; opacity: 0.55; }
-.disky li:has(input:checked) { background: var(--papir); }
+.disky li:has(input:checked) { background: var(--papir-vyssi); }
 
 /* --- formulář --- */
 .pole { margin: 1.4rem 0; }
@@ -104,11 +118,12 @@ input[type="text"], input[type="password"] {
   color: var(--kamen);
   background: var(--papir);
   border: 1px solid var(--hlina-svetla);
+  border-radius: 6px;
   border-bottom: 2px solid var(--hlina);
   border-radius: 4px 4px 0 0;
   padding: 0.6rem 0.75rem;
 }
-input[type="text"]:focus, input[type="password"]:focus { outline: none; border-bottom-color: var(--sem); background: #fff; }
+input[type="text"]:focus, input[type="password"]:focus { outline: none; border-bottom-color: var(--sem); background: var(--papir-vyssi); }
 .zaskrtavatko { display: flex; gap: 0.7rem; align-items: baseline; margin: 1.4rem 0; cursor: pointer; }
 .zaskrtavatko input { accent-color: var(--sem); width: 1.1rem; height: 1.1rem; flex: none; transform: translateY(0.2rem); }
 
@@ -120,15 +135,16 @@ button {
   padding: 0.9rem 1.5rem;
   cursor: pointer;
   border: 2px solid var(--sem);
+  border-radius: 6px;
   background: var(--sem);
-  color: #fff;
+  color: var(--inkoust);
 }
 button:hover { background: var(--sem-tmavy); border-color: var(--sem-tmavy); }
 button.druhe { background: transparent; color: var(--sem); }
-button.druhe:hover { background: var(--papir); }
+button.druhe:hover { background: var(--papir-vyssi); color: var(--sem-tmavy); }
 button.odkaz { border: none; background: none; color: var(--sem); padding: 0.4rem 0; text-decoration: underline; text-underline-offset: 0.2em; font-weight: 500; }
-button.nebezpecne { background: var(--chyba); border-color: var(--chyba); }
-button.nebezpecne:hover { background: #821d14; border-color: #821d14; }
+button.nebezpecne { background: var(--chyba); border-color: var(--chyba); color: var(--inkoust); }
+button.nebezpecne:hover { background: #ffa3ab; border-color: #ffa3ab; }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--plamen); outline-offset: 3px; }
 
@@ -151,7 +167,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .faze li.hotova { color: var(--kamen); }
 .faze li.hotova::before { background: var(--ok); border-color: var(--ok); }
 .faze li.aktivni { color: var(--kamen); font-weight: 500; }
-.faze li.aktivni::before { border-color: var(--plamen); background: var(--plamen); animation: dech 1.6s ease-in-out infinite; }
+.faze li.aktivni::before { border-color: var(--ok); background: var(--ok); animation: dech 1.6s ease-in-out infinite; }
 .faze .detail { grid-column: 2; font-family: var(--ui); font-size: 0.9rem; font-weight: 400; color: var(--hlina); font-variant-numeric: tabular-nums; }
 .lista { grid-column: 2; height: 6px; background: var(--hlina-svetla); border-radius: 3px; overflow: hidden; margin-top: 0.4rem; }
 .lista > div { height: 100%; width: 0; background: var(--sem); transition: width 0.4s linear; }
@@ -163,7 +179,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 h2.znacka { margin: 2.2rem 0 0; }
 em { font-style: normal; font-weight: 600; }
 [tabindex="-1"]:focus { outline: none; }
-kbd { font-family: var(--ui); font-size: 0.9em; border: 1px solid var(--hlina-svetla); border-bottom-width: 2px; border-radius: 4px; padding: 0.05em 0.4em; background: var(--papir); }
+kbd { font-family: var(--mono); font-size: 0.9em; border: 1px solid var(--hlina-svetla); border-bottom-width: 2px; border-radius: 4px; padding: 0.05em 0.4em; background: var(--papir-vyssi); }
 
 [hidden] { display: none !important; }
 
@@ -175,3 +191,8 @@ kbd { font-family: var(--ui); font-size: 0.9em; border: 1px solid var(--hlina-sv
   .shrnuti { grid-template-columns: 1fr; gap: 0.1rem; }
   .shrnuti dd { margin-bottom: 0.8rem; }
 }
+
+/* --- Golem v rohu úvodní a závěrečné obrazovky --- */
+.hrdina { float: right; width: min(46%, 300px); height: auto; margin: 0 0 1rem 1.5rem; border-radius: 12px; border: 1px solid var(--hlina-svetla);
+  box-shadow: 0 0 60px rgba(100, 213, 255, .12); }
+@media (max-width: 640px) { .hrdina { float: none; width: 100%; margin: 0 0 1rem; } }

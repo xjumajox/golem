@@ -263,3 +263,28 @@ func TestServerEndToEnd(t *testing.T) {
 		t.Fatal("heslo v čitelné podobě nesmí být na disku")
 	}
 }
+
+func TestSetupBlockAutologin(t *testing.T) {
+	b, err := setupBlock(&Setup{User: "petr", FullName: "Petr", PwHash: "$6$abcdefgh$x"})
+	if err != nil || len(b) != blockSize {
+		t.Fatalf("blok: %v %d", err, len(b))
+	}
+	if bytes.Contains(b, []byte("autologin")) {
+		t.Fatal("bez zapnutí se pole autologin nemá posílat")
+	}
+	b, _ = setupBlock(&Setup{User: "petr", FullName: "Petr", PwHash: "$6$abcdefgh$x", Autologin: true})
+	if !bytes.Contains(b, []byte(`"autologin":true`)) || len(b) != blockSize {
+		t.Fatalf("autologin chybí v bloku: %q", b[:120])
+	}
+}
+
+func TestWithBootMenu(t *testing.T) {
+	got := withBootMenu("timeout 0\ndefault nixos-x.conf\neditor 0\n", 4)
+	if got != "timeout 4\ndefault nixos-x.conf\neditor 0\n" {
+		t.Fatalf("nahrazení: %q", got)
+	}
+	got = withBootMenu("default x.conf\n", 4)
+	if got != "timeout 4\ndefault x.conf\n" {
+		t.Fatalf("doplnění: %q", got)
+	}
+}

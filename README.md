@@ -64,7 +64,7 @@ bein.cz/golem/
 │   ├── GolemTvurce-Windows.exe            ~7 MB
 │   ├── GolemTvurce-macOS.zip              ~6 MB (Intel i Apple Silicon v jedné aplikaci)
 │   └── golem-tvurce-linux                 ~7 MB
-└── obraz/golem-os-0.2.0-x86_64.img.gz.000…  obraz disku po částech (~1 GB)
+└── obraz/golem-os-0.3.0-x86_64.img.gz.000…  obraz disku po částech (~1 GB)
 ```
 
 **Co Golem Tvůrce dělá:**

@@ -55,6 +55,7 @@ type createReq struct {
 	User     string `json:"uzivatel"`
 	Password string `json:"heslo"`
 	Firmware bool   `json:"firmware"`
+	Autologin bool  `json:"autologin"`
 }
 
 func newServer(manifestURL string) *server {
@@ -323,7 +324,7 @@ func (s *server) work(ctx context.Context, m *Manifest, d *Disk, req *createReq)
 
 	// 2) Úloha pro zapisovač
 	setupPath := tempPath("nastaveni.json")
-	setup := Setup{User: req.User, FullName: strings.TrimSpace(req.FullName), PwHash: sha512Crypt(req.Password, randomSalt(16))}
+	setup := Setup{User: req.User, FullName: strings.TrimSpace(req.FullName), PwHash: sha512Crypt(req.Password, randomSalt(16)), Autologin: req.Autologin}
 	data, _ := json.Marshal(setup)
 	if err := os.WriteFile(setupPath, data, 0o600); err != nil {
 		failWith(err)

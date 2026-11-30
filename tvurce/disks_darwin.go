@@ -340,9 +340,20 @@ func copyFirmwareRoot(id string) error {
 			return err
 		}
 	}
+	// Na disku s firmwarem z Macu T2 musí být vidět nabídka zavaděče (výběr jádra mac-t2).
+	if conf := filepath.Join(mp, "loader", "loader.conf"); fileExists(conf) {
+		if b, err := os.ReadFile(conf); err == nil {
+			os.WriteFile(conf, []byte(withBootMenu(string(b), 4)), 0o644)
+		}
+	}
 	exec.Command("sync").Run()
 	run("diskutil", "unmountDisk", "/dev/"+d.ID)
 	return nil
+}
+
+func fileExists(p string) bool {
+	st, err := os.Stat(p)
+	return err == nil && st.Mode().IsRegular()
 }
 
 func copyTree(src, dst string) error {

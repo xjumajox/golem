@@ -35,6 +35,8 @@ type Setup struct {
 	User     string `json:"uzivatel"`
 	FullName string `json:"jmeno"`
 	PwHash   string `json:"heslo_hash"`
+	// Autologin: přihlásit uživatele automaticky (disk bez kabelové klávesnice: bezdrátovou je nutné napřed spárovat).
+	Autologin bool `json:"autologin,omitempty"`
 }
 
 func setupBlock(s *Setup) ([]byte, error) {

@@ -76,20 +76,35 @@ rec {
   plymouthLogo = "${motiv}/plymouth/logo.png";
 
   # Přihlašovací obrazovka: Breeze SDDM s tapetou Golem (heslo zadává nativní PAM, ne motiv).
-  sddmTheme = pkgs.runCommand "golem-sddm-theme" { } ''
-    base=$(find ${pkgs.kdePackages.plasma-workspace}/share/sddm/themes -mindepth 1 -maxdepth 1 -name breeze | head -n1)
-    if [ -z "$base" ]; then echo "Breeze motiv pro SDDM nenalezen v plasma-workspace"; exit 1; fi
-    mkdir -p $out/share/sddm/themes
-    cp -rL "$base" $out/share/sddm/themes/golem
-    chmod -R u+w $out/share/sddm/themes/golem
-    cp ${motiv}/tapety/golem-1920x1080.jpg $out/share/sddm/themes/golem/golem-prihlaseni.jpg
-    cat > $out/share/sddm/themes/golem/theme.conf.user <<'EOF2'
-    [General]
-    type=image
-    background=golem-prihlaseni.jpg
-    EOF2
-    if [ -f $out/share/sddm/themes/golem/metadata.desktop ]; then
-      sed -i 's/^Name=.*/Name=Golem OS/' $out/share/sddm/themes/golem/metadata.desktop
-    fi
-  '';
+  # Motiv Breeze pro SDDM je v balíčku, který se mezi vydáními Plasmy stěhuje, proto se hledá v několika.
+  sddmTheme =
+    let
+      kp = pkgs.kdePackages;
+      kandidati = [ kp.plasma-login-manager kp.plasma-workspace kp.plasma-desktop kp.breeze kp.sddm-kcm kp.sddm ];
+    in
+    pkgs.runCommand "golem-sddm-theme" { } ''
+      base=""
+      for c in ${lib.concatStringsSep " " (map toString kandidati)}; do
+        if [ -d "$c/share/sddm/themes/breeze" ]; then base="$c/share/sddm/themes/breeze"; break; fi
+      done
+      if [ -z "$base" ]; then
+        echo "Motiv Breeze pro SDDM jsem nenašel. Hledáno v:"
+        for c in ${lib.concatStringsSep " " (map toString kandidati)}; do
+          echo "== $c"; find "$c" -maxdepth 4 -ipath '*sddm*' 2>/dev/null | head -20
+        done
+        exit 1
+      fi
+      mkdir -p $out/share/sddm/themes
+      cp -rL "$base" $out/share/sddm/themes/golem
+      chmod -R u+w $out/share/sddm/themes/golem
+      cp ${motiv}/tapety/golem-1920x1080.jpg $out/share/sddm/themes/golem/golem-prihlaseni.jpg
+      cat > $out/share/sddm/themes/golem/theme.conf.user <<'EOF2'
+      [General]
+      type=image
+      background=golem-prihlaseni.jpg
+      EOF2
+      if [ -f $out/share/sddm/themes/golem/metadata.desktop ]; then
+        sed -i 's/^Name=.*/Name=Golem OS/' $out/share/sddm/themes/golem/metadata.desktop
+      fi
+    '';
 }

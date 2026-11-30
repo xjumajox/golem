@@ -60,6 +60,11 @@
         <label for="heslo2">Heslo znovu</label>
         <input type="password" id="heslo2" autocomplete="new-password">
       </div>
+      <label class="zaskrtavatko" id="autologin-volba">
+        <input type="checkbox" id="autologin">
+        <span>Přihlašovat se automaticky, bez hesla.<br>
+          <span class="vedlejsi mala">Hodí se, když nemáš kabelovou klávesnici: bezdrátovou (Bluetooth) je nutné napřed spárovat. Kdokoli, kdo disk získá, se pak dostane k tvým souborům, proto to zapni jen u disku, který nosíš u sebe.</span></span>
+      </label>
       <label class="zaskrtavatko" id="firmware-volba" hidden>
         <input type="checkbox" id="firmware" checked>
         <span>Zkopírovat ovladače Wi-Fi a Bluetooth z tohoto Macu.<br>
@@ -79,6 +84,7 @@
     <dl class="shrnuti">
       <dt>Disk</dt><dd id="p-disk"></dd>
       <dt>Uživatel</dt><dd id="p-uzivatel"></dd>
+      <dt>Přihlášení</dt><dd id="p-prihlaseni"></dd>
       <dt>Golem OS</dt><dd id="p-verze"></dd>
       <dt>Stáhne se</dt><dd id="p-stahne"></dd>
     </dl>
@@ -105,9 +111,10 @@
 
   <!-- hotovo -->
   <section id="s-hotovo" hidden>
+    <img class="hrdina" src="golem.jpg" alt="" width="840" height="707">
     <h1>Golem OS je na disku</h1>
     <p class="upozorneni" id="hotovo-upozorneni" hidden></p>
-    <p>Disk můžeš odpojit. Při prvním startu se Golem během pár minut nastaví a stáhne jazykový model vhodný pro daný počítač – k tomu potřebuje jednou připojení k internetu.</p>
+    <p>Disk můžeš odpojit. Při prvním startu se Golem během chvilky nastaví. AI (jazykový model, hlas i poslech) je součástí disku, takže funguje hned a bez internetu. Chytřejší model si pak v průvodci stáhneš jediným kliknutím.</p>
     <h2 class="znacka">Spuštění na PC</h2>
     <ol class="navod">
       <li>Připoj disk a zapni nebo restartuj počítač.</li>

@@ -68,3 +68,18 @@ func humanSize(n int64) string {
 	}
 	return fmt.Sprintf("%.0f GB", float64(n)/gb)
 }
+
+// withBootMenu vrátí loader.conf systemd-boot s viditelnou nabídkou (timeout v sekundách). Disk vytvořený
+// na Macu s čipem T2 ji potřebuje: položka mac-t2 (jádro s klávesnicí a touchpadem) se vybírá ručně.
+// Běžný disk má timeout 0, tedy tichý start bez nabídky.
+func withBootMenu(conf string, seconds int) string {
+	line := fmt.Sprintf("timeout %d", seconds)
+	lines := strings.Split(conf, "\n")
+	for i, l := range lines {
+		if strings.HasPrefix(strings.TrimSpace(l), "timeout") {
+			lines[i] = line
+			return strings.Join(lines, "\n")
+		}
+	}
+	return line + "\n" + conf
+}

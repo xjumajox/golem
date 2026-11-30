@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Golem OS – počítač, se kterým mluvíš česky</title>
-  <meta name="description" content="Golem OS je Linux s AI asistentem, který rozumí česky a běží celý na tvém počítači. Nahraj si ho na externí SSD a spusť na PC i na Macu s procesorem Intel.">
+  <meta name="description" content="Golem OS je Linux s vestavěnou AI, která rozumí česky a běží celá na tvém počítači, bez internetu. Nahraj si ho na externí SSD a spusť na PC i na Macu s procesorem Intel.">
   <meta property="og:title" content="Golem OS – počítač, se kterým mluvíš česky">
-  <meta property="og:description" content="AI asistent, který běží celý na tvém počítači. Stačí externí SSD.">
-  <link rel="preload" href="fonty/literata-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <meta property="og:description" content="Vestavěná AI, která běží celá na tvém počítači. Stačí externí SSD.">
+  <meta property="og:image" content="golem.jpg">
+  <link rel="preload" href="fonty/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonty/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="ikona.png">
   <link rel="apple-touch-icon" href="ikona.png">
   <link rel="stylesheet" href="web.css">
@@ -26,23 +28,26 @@
 
 <main>
   <section class="uvod" aria-labelledby="veta">
-    <div class="rozhovor">
-      <span class="kruh" aria-hidden="true"></span>
-      <h1 id="veta" class="veta" data-text="„Golem, nainstaluj mi Blender.“">„Golem, nainstaluj mi Blender.“</h1>
-      <p class="odpoved" id="odpoved">Hotovo. Blender najdeš mezi aplikacemi.</p>
-    </div>
-    <div class="uvod-text">
-      <p class="perex">Golem OS je Linux, se kterým mluvíš česky. Asistent běží celý na tvém počítači, takže nic z toho, co řekneš, neodchází na internet.</p>
-      <div class="stahnout" id="stahnout">
-        <a class="tlacitko" id="hlavni-stahnout" href="stahnout/GolemTvurce-Windows.exe">Stáhnout Golem Tvůrce</a>
-        <p class="pod-tlacitkem" id="pod-tlacitkem">Aplikace má kolem 8 MB. Golem OS si při vytváření disku stáhne sama.</p>
-        <p class="jine-systemy">Pro jiný systém:
-          <a href="stahnout/GolemTvurce-Windows.exe" data-os="windows">Windows</a>,
-          <a href="stahnout/GolemTvurce-macOS.zip" data-os="mac">macOS</a>,
-          <a href="stahnout/golem-tvurce-linux" data-os="linux">Linux</a>
-        </p>
+    <div class="uvod-sloupec">
+      <div class="rozhovor">
+        <span class="kruh" aria-hidden="true"></span>
+        <h1 id="veta" class="veta" data-text="„Golem, nainstaluj mi Blender.“">„Golem, nainstaluj mi Blender.“</h1>
+        <p class="odpoved" id="odpoved">Hotovo. Blender najdeš mezi aplikacemi.</p>
+      </div>
+      <div class="uvod-text">
+        <p class="perex">Golem OS je Linux s vlastní umělou inteligencí. Mluvíš na něj česky a on počítač ovládá. Jazykový model, hlas i poslech jsou součástí systému, takže všechno funguje hned a bez internetu. Nic z toho, co řekneš, neodchází z tvého počítače.</p>
+        <div class="stahnout" id="stahnout">
+          <a class="tlacitko" id="hlavni-stahnout" href="stahnout/GolemTvurce-Windows.exe">Stáhnout Golem Tvůrce</a>
+          <p class="pod-tlacitkem" id="pod-tlacitkem">Aplikace má kolem 8 MB. Golem OS si při vytváření disku stáhne sama.</p>
+          <p class="jine-systemy">Pro jiný systém:
+            <a href="stahnout/GolemTvurce-Windows.exe" data-os="windows">Windows</a>,
+            <a href="stahnout/GolemTvurce-macOS.zip" data-os="mac">macOS</a>,
+            <a href="stahnout/golem-tvurce-linux" data-os="linux">Linux</a>
+          </p>
+        </div>
       </div>
     </div>
+    <div class="uvod-obraz"><img src="golem.jpg" alt="Golem – hliněný strážce s modře zářícím šémem na čele" width="840" height="707"></div>
   </section>
 
   <section class="oddil" id="jak" aria-labelledby="h-jak">
@@ -51,7 +56,7 @@
       <ol class="kroky">
         <li>
           <h3>Připoj externí SSD a spusť Golem Tvůrce</h3>
-          <p>Stačí SSD s USB 3 nebo Thunderboltem, aspoň 64 GB. Pohodlnější je 256 GB a víc – na disk se ukládají i AI modely a tvoje soubory. Golem Tvůrce se nemusí instalovat, otevře se ve vlastním okně a provede tě.</p>
+          <p>Stačí SSD s USB 3 nebo Thunderboltem, aspoň 64 GB. Pohodlnější je 256 GB a víc – na disk se ukládají i větší AI modely a tvoje soubory. Golem Tvůrce se nemusí instalovat, otevře se ve vlastním okně a provede tě.</p>
         </li>
         <li>
           <h3>Vyber disk, zadej jméno a heslo</h3>
@@ -59,7 +64,7 @@
         </li>
         <li>
           <h3>Spusť počítač z SSD</h3>
-          <p>Na PC mačkej hned po zapnutí <kbd>F12</kbd>, <kbd>F11</kbd>, <kbd>F8</kbd> nebo <kbd>Esc</kbd> a vyber SSD. Na Macu drž <kbd>⌥ Option</kbd> a vyber <em>EFI Boot</em>. Při prvním startu si Golem vybere AI model podle výkonu počítače a stáhne ho.</p>
+          <p>Na PC mačkej hned po zapnutí <kbd>F12</kbd>, <kbd>F11</kbd>, <kbd>F8</kbd> nebo <kbd>Esc</kbd> a vyber SSD. Na Macu drž <kbd>⌥ Option</kbd> a vyber <em>EFI Boot</em>. Start je tichý: uvidíš jen Golema, potom přihlášení a úvodního průvodce, který ti ukáže, co AI umí. Nic se nestahuje, AI je součástí disku.</p>
         </li>
       </ol>
     </div>
@@ -83,15 +88,30 @@
     </div>
   </section>
 
+  <section class="oddil" id="uvnitr" aria-labelledby="h-uvnitr">
+    <h2 id="h-uvnitr">Co je uvnitř</h2>
+    <div class="obsah">
+      <p>Golem OS je postavený na NixOS a ploše KDE Plasma. Každá změna systému vytvoří novou verzi, takže jde vždycky vrátit.</p>
+      <ul class="seznam">
+        <li><strong>Jazykový model</strong> (Qwen 3.5, 2 miliardy parametrů) je vestavěný. Chytřejší modely si v průvodci stáhneš jediným kliknutím, vždy jen na tvůj pokyn.</li>
+        <li><strong>Rozpoznávání řeči</strong> (Whisper), <strong>český hlas</strong> (Piper) a <strong>slovo „Golem“</strong> (Vosk) běží taky lokálně.</li>
+        <li><strong>Úvodní průvodce</strong> ukáže, jestli AI opravdu funguje, nechá ji vyzkoušet a vysvětlí, co Golem smí a nesmí.</li>
+        <li><strong>Bezpečnost:</strong> změny v systému dělá Golem jen s tvým potvrzením. O tom, co smí, rozhoduje pevný kód, ne model.</li>
+        <li><strong>Záchranný režim bez AI</strong> a předchozí verze systému najdeš v nabídce, která se při startu ukáže po stisku mezerníku.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="oddil" id="potrebujes" aria-labelledby="h-potrebujes">
     <h2 id="h-potrebujes">Co budeš potřebovat</h2>
     <div class="obsah">
       <ul class="seznam">
         <li><strong>Externí SSD</strong> s USB 3 nebo Thunderboltem, aspoň 64 GB. Flashka by byla příliš pomalá.</li>
         <li><strong>Počítač s procesorem Intel nebo AMD</strong> (64bitový), nebo <strong>Mac s procesorem Intel</strong>.</li>
-        <li><strong>Paměť:</strong> 16 GB RAM pro plynulou práci, s 8 GB poběží menší model.</li>
+        <li><strong>Paměť:</strong> aspoň 8 GB RAM. S 16 GB a víc poběží plynule i větší modely.</li>
         <li><strong>Grafická karta</strong> s 8 GB paměti a víc odpovědi výrazně zrychlí, ale není nutná.</li>
-        <li><strong>Jednou připojení k internetu:</strong> při prvním startu se stáhne AI model, podle počítače 3 až 18 GB.</li>
+        <li><strong>Internet</strong> potřebuješ jen při vytváření disku (stáhne se asi 7 GB). Samotný Golem OS funguje i bez něj. Připojení využiješ až na větší modely, programy a aktualizace.</li>
+        <li><strong>Klávesnice a myš:</strong> bezdrátovou (Bluetooth) je nutné v Linuxu napřed spárovat. Použij USB klávesnici a myš, nebo v Golem Tvůrci zapni automatické přihlášení.</li>
       </ul>
     </div>
   </section>
@@ -114,14 +134,14 @@
       <ol class="cisla">
         <li>Jednou povol spouštění z externích disků: restartuj Mac, drž <kbd>⌘</kbd>&nbsp;<kbd>R</kbd>, otevři <em>Utility → Utilita pro zabezpečení spouštění</em>, zvol <em>Žádné zabezpečení</em> a <em>Povolit spouštění z externích médií</em>.</li>
         <li>Disk vytvoř přímo na tomto Macu. Golem Tvůrce na něj zkopíruje ovladače Wi-Fi a Bluetooth z macOS – v Golem OS být kvůli licenci Apple nemohou.</li>
-        <li>Při startu drž <kbd>⌥ Option</kbd>, vyber <em>EFI Boot</em> a v nabídce položku označenou <em>mac-t2</em>. Ta zapne klávesnici, touchpad a zvuk.</li>
+        <li>Při startu drž <kbd>⌥ Option</kbd>, vyber <em>EFI Boot</em> a v nabídce, která se na pár vteřin ukáže, položku označenou <em>mac-t2</em>. Ta zapne klávesnici, touchpad a zvuk.</li>
       </ol>
       <h3>Starší Macy (do roku 2017)</h3>
-      <p>Spustí se bez úprav. Vestavěná Wi-Fi ale často nefunguje – připoj se kabelem, přes sdílení internetu z telefonu nebo malým USB Wi-Fi adaptérem.</p>
+      <p>Spustí se bez úprav. Vestavěná Wi-Fi ale často nefunguje – připoj se kabelem, přes sdílení internetu z telefonu nebo malým USB Wi-Fi adaptérem. Disk připoj přímo do portu Macu, ne přes rozbočovač, a po zapnutí drž <kbd>⌥ Option</kbd>, dokud se nabídka neobjeví. Disk se v ní někdy ukáže až po několika vteřinách.</p>
       <h3>Když macOS aplikaci nechce otevřít</h3>
       <p>Golem Tvůrce zatím není podepsaný u Applu. Rozbal stažený ZIP, přesuň aplikaci do složky <em>Aplikace</em> a otevři ji pravým tlačítkem volbou <em>Otevřít</em>. Kdyby to nešlo, jdi po prvním pokusu do <em>Nastavení systému → Soukromí a zabezpečení</em> (na starším macOS do <em>Předvolby systému → Zabezpečení a soukromí → Obecné</em>) a klikni na <em>Přesto otevřít</em>. Golem Tvůrce běží na macOS 10.15 Catalina a novějším, na Macích s Intelem i s čipem Apple.</p>
       <h3>Když zápis na disk hlásí „operation not permitted“</h3>
-      <p>macOS od verze 10.15 Catalina nepustí aplikaci zapisovat přímo na disk, dokud jí to výslovně nepovolíš (ani po zadání hesla správce). Přesuň <em>Golem Tvůrce</em> do složky <em>Aplikace</em>, otevři <em>Předvolby systému → Zabezpečení a soukromí → Soukromí → Úplný přístup k disku</em> (na novějším macOS <em>Nastavení systému → Soukromí a zabezpečení → Úplný přístup k disku</em>), odemkni zámek, klikni na <em>+</em> a přidej Golem Tvůrce. Pak ho úplně zavři, spusť znovu a zkus to ještě jednou.</p>
+      <p>macOS od verze 10.15 Catalina nepustí aplikaci zapisovat na disk, dokud jí to výslovně nepovolíš. Přesuň <em>Golem Tvůrce</em> do složky <em>Aplikace</em>, otevři <em>Předvolby systému → Zabezpečení a soukromí → Soukromí → Úplný přístup k disku</em> (na novějším macOS <em>Nastavení systému → Soukromí a zabezpečení → Úplný přístup k disku</em>), odemkni zámek, klikni na <em>+</em> a přidej Golem Tvůrce. Pak ho úplně zavři, spusť znovu a zkus to ještě jednou. Při zápisu se systém zeptá na heslo správce, v okně bude psát „authopen“, to je v pořádku. Číslo sestavení aplikace vidíš dole v jejím okně.</p>
     </div>
   </section>
 
@@ -134,7 +154,7 @@
       </details>
       <details>
         <summary>Posílá Golem něco na internet?</summary>
-        <p>Ne. Rozpoznávání řeči, jazykový model i hlas běží na tvém počítači. Internet je potřeba jen ke stažení AI modelu při prvním startu a když instaluješ programy nebo aktualizace.</p>
+        <p>Ne. Rozpoznávání řeči, jazykový model i hlas jsou součástí disku a běží na tvém počítači. Internet je potřeba jen když sám chceš stáhnout větší model, nainstalovat program nebo aktualizovat systém.</p>
       </details>
       <details>
         <summary>Poslouchá mě pořád?</summary>
@@ -142,11 +162,19 @@
       </details>
       <details>
         <summary>Co když se po nějaké změně něco pokazí?</summary>
-        <p>Každá změna systému se ukládá jako nová verze. Řekni „vrať systém zpátky“, nebo při startu vyber v nabídce starší verzi.</p>
+        <p>Každá změna systému se ukládá jako nová verze. Řekni „vrať systém zpátky“, nebo při startu podrž mezerník a vyber v nabídce starší verzi. Je tam i záchranný režim bez AI.</p>
+      </details>
+      <details>
+        <summary>Proč se při startu ukáže jen Golem a žádný text?</summary>
+        <p>Start je tichý, aby vypadal jako jedna celistvá věc. Kdyby ses chtěl podívat, co se děje, stiskni při startu <kbd>Esc</kbd> a ukáže se podrobný výpis. Nabídku verzí otevře mezerník.</p>
+      </details>
+      <details>
+        <summary>Mám jen bezdrátovou klávesnici a myš. Co s tím?</summary>
+        <p>Bluetooth zařízení je v Linuxu nutné napřed spárovat, a k tomu potřebuješ ovládání. Nejjednodušší je v Golem Tvůrci zapnout automatické přihlášení (hesla pak nepíšeš) a zařízení spárovat v <em>Nastavení → Bluetooth</em>. Magic Keyboard od Applu funguje i po kabelu jako obyčejná USB klávesnice. Zařízení Apple je dobré nejdřív odebrat v macOS (<em>Zapomenout zařízení</em>), jinak se připojují zpátky k Macu.</p>
       </details>
       <details>
         <summary>Jsou moje data na SSD v bezpečí?</summary>
-        <p>Data jsou chráněná heslem při přihlášení, disk ale není šifrovaný. Zacházej s ním jako s flashkou s osobními daty a při ztrátě změň hesla, která jsi na něm používal.</p>
+        <p>Data jsou chráněná heslem při přihlášení, disk ale zatím není šifrovaný (šifrování připravujeme). Zacházej s ním jako s flashkou s osobními daty a při ztrátě změň hesla, která jsi na něm používal. Automatické přihlášení zapínej jen u disku, který nosíš u sebe.</p>
       </details>
       <details>
         <summary>Jak Golem OS aktualizuji?</summary>
@@ -154,7 +182,7 @@
       </details>
       <details>
         <summary>Kolik to stojí?</summary>
-        <p>Nic. Golem OS stojí na otevřeném softwaru: NixOS, Ollama, whisper.cpp, Piper a Vosk. Zdrojové kódy najdeš na každém disku ve složce <code>/etc/nixos/golem-os</code>.</p>
+        <p>Nic. Golem OS stojí na otevřeném softwaru: NixOS, KDE Plasma, Ollama, whisper.cpp, Piper a Vosk. Zdrojové kódy najdeš na každém disku ve složce <code>/etc/nixos/golem-os</code>.</p>
       </details>
     </div>
   </section>
@@ -162,7 +190,7 @@
 
 <footer class="pata">
   <p id="verze-info">Golem OS pro počítače s procesorem Intel a AMD.</p>
-  <p>Jméno má po pražském Golemovi, hliněném pomocníkovi, kterého oživilo slovo.</p>
+  <p>Jméno má po pražském Golemovi, hliněném pomocníkovi, kterého oživilo slovo. Ancient spirit, artificial mind.</p>
 </footer>
 <script src="web.js"></script>
 </body>

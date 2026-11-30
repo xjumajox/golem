@@ -154,12 +154,14 @@ $("ucet-form").onsubmit = (ev) => {
   if (p1 !== p2) { err.textContent = "Hesla se neshodují."; $("heslo2").focus(); return; }
   err.textContent = "";
   state.account = { jmeno: $("jmeno").value.trim() || user, uzivatel: user, heslo: p1,
-                    firmware: !$("firmware-volba").hidden && $("firmware").checked };
+                    firmware: !$("firmware-volba").hidden && $("firmware").checked,
+                    autologin: $("autologin").checked };
   const m = state.status.manifest;
   const d = state.disk;
   $("p-disk").textContent = `${d.nazev || d.id}, ${gb(d.velikost)}${d.sbernice ? " (" + d.sbernice + ")" : ""}`;
   $("p-disk2").textContent = d.nazev || d.id;
   $("p-uzivatel").textContent = `${state.account.jmeno} (${user})`;
+  $("p-prihlaseni").textContent = state.account.autologin ? "automatické, bez hesla" : "heslem";
   $("p-verze").textContent = `verze ${m.verze}`;
   $("p-stahne").textContent = m.stazeno ? "nic, obraz už je stažený" : gbExact(m.velikost);
   $("rozumim").checked = false;

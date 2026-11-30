@@ -75,6 +75,14 @@
   fetch("manifest.json", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : Promise.reject()))
     .then((m) => {
+      // Odkazy na aplikace dostanou číslo sestavení, ať se po vydání nové verze nestáhne starý soubor z mezipaměti
+      // (server posílá soubory s platností několik hodin).
+      const v = m.aplikace && m.aplikace.sestaveni;
+      if (v) {
+        document.querySelectorAll('a[href^="stahnout/"]').forEach((a) => {
+          a.href = a.getAttribute("href").split("?")[0] + "?v=" + encodeURIComponent(v);
+        });
+      }
       const gb = (n) => (n / 1e9).toFixed(1).replace(".", ",") + " GB";
       if (!mobil) {
         pod.textContent = `Aplikace má kolem 8 MB. Golem OS ${m.verze} (${gb(m.obraz.velikost)}) si stáhne sama při vytváření disku.`;

@@ -263,6 +263,16 @@ jobs:
           path: dist/golem/stahnout
 
       # --- Kontrola ----------------------------------------------------------------------------
+      - name: Označit sestavení aplikací v manifestu (odkazy na webu dostanou ?v=…)
+        run: |
+          python3 - <<'PY'
+          import json, os
+          p = "dist/golem/manifest.json"
+          m = json.load(open(p, encoding="utf-8"))
+          m["aplikace"] = {"sestaveni": os.environ["GITHUB_SHA"][:7]}
+          json.dump(m, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          PY
+
       - name: Zkontrolovat vydání (obraz podle manifestu, aplikace, web)
         run: |
           python3 - <<'PY'
