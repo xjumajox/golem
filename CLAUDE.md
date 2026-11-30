@@ -99,9 +99,15 @@ Hotovo a otestované (bez reálného hardwaru): agent, probouzecí slovo, výbě
 start, Golem Tvůrce (celá cesta přes API i v Chrome), web, vydávací skript. Všechny NixOS
 konfigurace (ISO, přenosný obraz včetně mac-t2, příklady CPU/NVIDIA/AMD) se vyhodnotí.
 
+**Vydáno na bein.cz/golem (2026-11-30, `main` 827dc9c):** obraz 0.2.0 (sestaven v CI, ~3 h; obraz se
+při dalších vydáních bere z artefaktu přes `prevzit_beh`, nesestavuje se znovu), Golem Tvůrce 0.2.0
+pro Windows (okno WebView2), macOS (nativní okno, Intel od 10.15 i Apple Silicon) a Linux (prohlížeč)
+a aktualizovaný web. Nahrávání ze `stahnout/` maže soubory, které nejsou ve vydání (při tomto vydání
+se smazal cizí `GolemTvurce-macOSold.zip`).
+
 **Neověřeno – první úkoly:**
-1. Spustit workflow „Vydání Golem OS“ (nejdřív bez nahrávání) a opravit případné chyby sestavení
-   (make-disk-image ve VM, jádro linux-t2 se kompiluje ze zdrojáků, Piper bez trénovacích závislostí).
+1. ~~Spustit workflow „Vydání Golem OS“ a opravit chyby sestavení~~ – hotovo, sestavení obrazu (včetně
+   jádra linux-t2, make-disk-image ve VM) prošlo. Zbývá jen ověřit na hardwaru, že obraz bootuje.
 2. Nabootovat SSD na reálném PC a na Macu s Intelem (i T2). Ověřit růst oddílu, první start,
    výběr modelu a hlas.
 3. Vyzkoušet zápis Golem Tvůrcem na Windows a macOS (offline disk ve Windows, `/dev/rdiskN`, ESP mount).
