@@ -244,9 +244,24 @@ func finishDisk(d *Disk) error {
 	return nil
 }
 
-// Jen Mac s procesorem Intel má firmware pro čipy Wi-Fi v Macích s T2.
+var (
+	t2Once sync.Once
+	t2     bool
+)
+
+// macIsT2: má tento Mac čip Apple T2 (Mac 2018–2020)? Jen ty potřebují firmware pro Wi-Fi a mají
+// zvláštní zabezpečené spouštění (externí disk se bez povolení v nabídce vůbec neukáže).
+func macIsT2() bool {
+	t2Once.Do(func() {
+		out, err := exec.Command("system_profiler", "SPiBridgeDataType").Output()
+		t2 = err == nil && bytes.Contains(out, []byte("T2"))
+	})
+	return t2
+}
+
+// Jen Mac s čipem T2 potřebuje firmware, který se kopíruje na disk (Wi-Fi a Bluetooth pod Linuxem).
 func macFirmwareAvailable() bool {
-	if runtime.GOARCH != "amd64" || isTranslated() {
+	if runtime.GOARCH != "amd64" || isTranslated() || !macIsT2() {
 		return false
 	}
 	st, err := os.Stat("/usr/share/firmware/wifi")

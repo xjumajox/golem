@@ -39,6 +39,7 @@ tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0
   build-mac.sh               sestaví .app (okno + engine, universal, ad-hoc podpis, --self-test), jen na macOS
   tools/minos.py             hlídá minimální verzi macOS v binárkách (Intel ≤ 10.15)
   tools/sestaveni.sh         přepínače -ldflags s commitem a časem sestavení (patička okna, `golem-tvurce verze`)
+  gpt.go                     při zápisu přesune zálohu GPT z konce obrazu na konec skutečného disku (+ ochranný MBR)
   window_windows.go          okno pro Windows (Edge WebView2 přes go-webview2), stejný proces jako engine
   rsrc_windows_amd64.syso    ikona, manifest (DPI, asInvoker) a verze v .exe; generuje tools/winres.sh
   tools/winres/, win/        vlastní generátor prostředků (jen stdlib) a ikona win/ikona.ico
@@ -129,8 +130,16 @@ se smazal cizí `GolemTvurce-macOSold.zip`). Potom vydána jen oprava zápisu na
    Firmware T2 na EFI oddíl: obyčejný uživatel EFI oddíl na macOS nepřipojí (`diskutil mount` →
    kDAReturnNotPermitted), proto kopírování běží v podprocesu `golem-tvurce firmware -disk diskN`
    s právy správce přes osascript (druhé heslo, jen na Macu s firmwarem); jeho selhání je jen
-   upozornění na obrazovce „Hotovo“ (`Progress.Warning`), ne chyba. **Start z SSD a toto kopírování
-   neověřeny na Macu.** Když ani to nepomůže: stabilní podpis aplikace (Developer ID), případně
+   upozornění na obrazovce „Hotovo“ (`Progress.Warning`), ne chyba. Firmware se kopíruje jen na Macu
+   s čipem T2 (`macIsT2`, `system_profiler SPiBridgeDataType`).
+   **Start z SSD:** na iMacu (Catalina, Crucial BX500 uvnitř = zřejmě bez T2) se disk po zápisu v nabídce
+   ⌥ Option nezobrazil. Platný obraz ověřen (ochranný MBR, CRC GPT, FAT32, `EFI/BOOT/BOOTX64.EFI`,
+   položky zavaděče, UUID), na disku prošla kontrola čtením zpět. Přidáno: `gpt.go` (záloha GPT na konec
+   disku) a návod pro T2 na obrazovce „Hotovo“ (bez povolení v Utilitě pro zabezpečení spouštění se
+   externí disk na T2 vůbec neukáže). Když nabídka disk pořád nezobrazí, zjistit na Macu:
+   `system_profiler SPHardwareDataType | grep -E "Model Identifier|Boot ROM"`,
+   `sudo gpt -r show /dev/diskN`, `diskutil info diskN | grep -i "block size"`.
+   Kopírování firmwaru **neověřeno na Macu.** Když ani to nepomůže: stabilní podpis aplikace (Developer ID), případně
    zapisovač přes Terminál (`sudo golem-tvurce zapis -uloha …`).
    Nativní okno macOS (`tvurce/mac`): v CI na macOS runneru prošlo `--self-test` (okno načte stránku
    enginu, ping 200, ad-hoc podpis platný). **Na skutečné Catalině 10.15 neověřeno.** Zbývá: zařadit

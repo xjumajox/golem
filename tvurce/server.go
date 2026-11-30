@@ -157,6 +157,7 @@ func (s *server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"sestaveni":        map[string]string{"commit": buildCommit, "cas": buildTime},
 		"system":           runtime.GOOS,
 		"mac_firmware":     macFirmwareAvailable(),
+		"mac_t2":           macIsT2(),
 		"chyba_manifestu":  s.manifestErr,
 		"pracuji":          s.busy,
 		"adresa_manifestu": s.manifestURL,

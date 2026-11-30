@@ -249,6 +249,7 @@ function startPolling() {
       clearInterval(state.poll);
       $("hotovo-upozorneni").textContent = p.upozorneni || "";
       $("hotovo-upozorneni").hidden = !p.upozorneni;
+      $("t2-tenhle").hidden = !(state.status && state.status.mac_t2);
       show("s-hotovo");
       return;
     }

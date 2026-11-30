@@ -116,10 +116,21 @@
     </ol>
     <h2 class="znacka">Spuštění na Macu s procesorem Intel</h2>
     <ol class="navod">
-      <li>Připoj disk, zapni Mac a hned drž klávesu <kbd>⌥ Option</kbd>.</li>
+      <li>Připoj disk přímo do portu Macu (ne přes rozbočovač), vypni Mac a zapni ho se stisknutou klávesou <kbd>⌥ Option</kbd>. Drž ji, dokud se neobjeví nabídka. Disk se tam někdy ukáže až po několika vteřinách.</li>
       <li>Vyber ikonu <em>EFI Boot</em>.</li>
-      <li>Na Macu s čipem T2 (2018–2020) zvol v nabídce položku s označením <em>mac-t2</em>. Předtím je potřeba jednou povolit spouštění z externích disků v Utilitě pro zabezpečení spouštění.</li>
+      <li>Zavaděč nabídne <em>Golem OS</em>. Na Macu s čipem T2 zvol položku <em>mac-t2</em>.</li>
     </ol>
+    <div class="upozorneni" id="t2-navod">
+      <p id="t2-tenhle" hidden><strong>Tenhle Mac má čip T2, takže tohle musíš udělat.</strong></p>
+      <p><strong>Mac s čipem T2 (2018–2020):</strong> bez povolení se externí disk v nabídce spouštění vůbec neukáže. Povolíš to jednou:</p>
+      <ol class="navod">
+        <li>Vypni Mac, zapni ho a hned drž <kbd>⌘</kbd> <kbd>R</kbd>, až se objeví Obnovení macOS.</li>
+        <li>V horní liště vyber <em>Utility → Utilita pro zabezpečení spouštění</em> a zadej heslo správce.</li>
+        <li>U <em>Zabezpečené spouštění</em> zvol <em>Žádné zabezpečení</em>.</li>
+        <li>U <em>Spouštění z externího média</em> zvol <em>Povolit spouštění z externích médií</em>.</li>
+        <li>Restartuj Mac a drž <kbd>⌥ Option</kbd> jako výše.</li>
+      </ol>
+    </div>
     <div class="akce">
       <button id="dalsi">Vytvořit další disk</button>
       <button class="odkaz" id="konec">Zavřít Golem Tvůrce</button>

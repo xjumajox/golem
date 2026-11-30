@@ -190,6 +190,8 @@ func writeImage(j *Job, pw *progressWriter) (string, error) {
 	var off, sinceSync int64
 	patched := 0
 	ph := placeholderBlock()
+	var tailBuf []byte // poslední ≤ 1 MB disku: nuly + záložní tabulka oddílů (viz fixGPT)
+	var tailOff int64
 	for {
 		n, rerr := io.ReadFull(r, buf)
 		if n > 0 {
@@ -201,6 +203,19 @@ func writeImage(j *Job, pw *progressWriter) (string, error) {
 						copy(chunk[i:i+blockSize], block)
 						patched++
 					}
+				}
+			}
+			if off == 0 && d.Size >= j.RawSize+(2<<20) {
+				// Tabulka oddílů z obrazu se přizpůsobí velikosti disku (záloha na konec disku).
+				bk, bkOff, gerr := fixGPT(chunk, d.Size)
+				if gerr != nil {
+					f.Close()
+					return "", fmt.Errorf("tabulka oddílů v obrazu nejde přizpůsobit disku: %v", gerr)
+				}
+				if bk != nil {
+					tailOff = (d.Size - (1 << 20)) &^ (blockSize - 1)
+					tailBuf = make([]byte, d.Size-tailOff)
+					copy(tailBuf[bkOff-tailOff:], bk)
 				}
 			}
 			if rem := n % blockSize; rem != 0 {
@@ -232,8 +247,13 @@ func writeImage(j *Job, pw *progressWriter) (string, error) {
 		f.Close()
 		return "", errors.New("obraz v mezipaměti je poškozený (kontrolní součet nesedí) – smaž mezipaměť a zkus to znovu")
 	}
-	// Konec disku vynulovat, ať nezůstane stará záložní tabulka oddílů.
-	if !isTest(d) && d.Size > off+(2<<20) {
+	// Konec disku: záložní tabulka oddílů (viz fixGPT), jinak jen nuly, ať nezůstane stará záloha.
+	if tailBuf != nil {
+		if _, err := f.WriteAt(tailBuf, tailOff); err != nil {
+			f.Close()
+			return "", fmt.Errorf("zápis záložní tabulky oddílů na konec disku selhal: %v", err)
+		}
+	} else if !isTest(d) && d.Size > off+(2<<20) {
 		tail := (d.Size - (1 << 20)) &^ (blockSize - 1)
 		f.WriteAt(make([]byte, d.Size-tail), tail)
 	}
@@ -270,6 +290,13 @@ func writeImage(j *Job, pw *progressWriter) (string, error) {
 			return "", fmt.Errorf("kontrolní čtení selhalo: %v", err)
 		}
 		pw.set(Progress{Phase: "kontrola", Message: "Kontroluji zápis", Done: read, Total: off}, false)
+	}
+	if tailBuf != nil {
+		got := make([]byte, len(tailBuf))
+		if k, err := g.ReadAt(got, tailOff); k < len(got) || !bytes.Equal(got, tailBuf) {
+			g.Close()
+			return "", fmt.Errorf("záložní tabulka oddílů na konci disku se nezapsala správně (%v)", err)
+		}
 	}
 	g.Close()
 	// Disk musí být zavřený všude, jinak systém nenačte nové oddíly (a firmware by nebylo kam zkopírovat).
