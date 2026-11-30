@@ -38,6 +38,10 @@ tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0
                              (ikona-original.png → tools/ikona.py → ikona.png); spouští engine `-okno`
   build-mac.sh               sestaví .app (okno + engine, universal, ad-hoc podpis, --self-test), jen na macOS
   tools/minos.py             hlídá minimální verzi macOS v binárkách (Intel ≤ 10.15)
+  window_windows.go          okno pro Windows (Edge WebView2 přes go-webview2), stejný proces jako engine
+  rsrc_windows_amd64.syso    ikona, manifest (DPI, asInvoker) a verze v .exe; generuje tools/winres.sh
+  tools/winres/, win/        vlastní generátor prostředků (jen stdlib) a ikona win/ikona.ico
+  vendor/                    go-webview2, go-winloader, x/sys (sestavení i Nix bez sítě)
 web/                         web pro bein.cz/golem (Literata, paleta mlha/kámen/hlína/šém/plamen)
 scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částech, manifest, aplikace, web)
 .github/workflows/vydani.yml vydání na GitHub Actions (KVM), volitelně FTP (tajemství FTP_SERVER/FTP_USER/FTP_PASS; účet míří přímo do bein.cz/golem/, nahrává se do jeho kořene)
@@ -61,6 +65,11 @@ scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částec
 - **Intel část macOS aplikace se musí stavět Go 1.22** (`GO_INTEL_MAC` v `tvurce/build.sh`) a
   `LSMinimumSystemVersion` v `tvurce/Info.plist` musí být 10.15: Go 1.23+ vyžaduje macOS 11
   a Tvůrce by na Catalině (10.15) nešel spustit. Kontrola: Mach-O `minos` intel části ≤ 10.15.
+- **Závislosti Tvůrce jsou ve `vendor/`** (Nix balíček a sestavení běží bez sítě). Přidání/aktualizace:
+  `go get …` + `go mod vendor` a commit. `golang.org/x/sys` držet na verzi, kterou ještě přeloží Go 1.22
+  (Intel část macOS). Cizí nástroje se při sestavení nespouštějí (generátor prostředků je vlastní).
+- **Prostředky Windows (`rsrc_windows_amd64.syso`) se při změně `appVersion` nebo `win/ikona.ico`
+  musí přegenerovat** (`tvurce/tools/winres.sh`) a commitnout; `TestWindowsResourcesMatchVersion` to hlídá.
 - Golem Tvůrce nikdy nezapisuje na systémový disk. Zapisovač to kontroluje znovu s právy
   správce, včetně shody velikosti disku.
 - Firmware Apple (Wi-Fi T2) nesmí být v obrazu (licence). Kopíruje ho jen Golem Tvůrce z macOS
@@ -102,7 +111,11 @@ konfigurace (ISO, přenosný obraz včetně mac-t2, příklady CPU/NVIDIA/AMD) s
    Nativní okno macOS (`tvurce/mac`): v CI na macOS runneru prošlo `--self-test` (okno načte stránku
    enginu, ping 200, ad-hoc podpis platný). **Na skutečné Catalině 10.15 neověřeno.** Zbývá: zařadit
    macOS aplikaci do vydání (dosud jen artefakt `golem-tvurce-macos` přes vstup `jen_mac`; v `stahnout/`
-   je pořád záložní verze v prohlížeči) a udělat okno i pro Windows (WebView2, knihovna go-webview2).
+   je pořád záložní verze v prohlížeči).
+   Okno Windows (`window_windows.go`): na Windows runneru v CI (vstup `jen_win`) prošlo: vlastnosti souboru
+   (produkt, verze, ikona) a `-zkouska-okna` (WebView2 157, stránka načtena, ping 200, ikona z prostředků).
+   Windows `.exe` z běžného vydání (`build.sh` z Linuxu) má okno taky. **Na skutečném PC neověřeno**
+   (UAC a zápis na disk z okna, počítač bez WebView2 = záložní prohlížeč, SmartScreen u nepodepsané aplikace).
 4. Odladit práh probouzecího slova (`wake_confidence`) a falešné poplachy.
 
 ## Plán dalšího vývoje

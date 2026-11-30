@@ -20,7 +20,7 @@ GOOS=windows GOARCH=amd64 go build -ldflags "$ld -H windowsgui" -o "$out/GolemTv
 echo "  Linux"
 GOOS=linux GOARCH=amd64 go build -ldflags "$ld" -o "$out/golem-tvurce-linux" .
 
-echo "  macOS"
+echo "  macOS (záložní verze, otevře stránku v prohlížeči; aplikace s oknem se staví na macOS: build-mac.sh)"
 # Intel část se staví Go 1.22: je to poslední verze, jejíž binárky běží na macOS 10.15 Catalina
 # (od Go 1.23 vyžadují macOS 11). Část pro Apple Silicon (macOS 11+) jde aktuálním Go.
 # Go si potřebnou verzi samo stáhne (GOTOOLCHAIN), jde přepsat proměnnou GO_INTEL_MAC.

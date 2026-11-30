@@ -86,9 +86,15 @@ web. Engine je napsaný v Go jen se standardní knihovnou.
   WKWebView). Okno spustí engine (`golem-tvurce -okno`), zobrazí jeho stránku a při zavření ho
   ukončí. Při běžícím stahování nebo zápisu se před zavřením zeptá. Cizí odkazy otevře v prohlížeči.
   Sestavuje se na macOS (`tvurce/build-mac.sh`, v CI vstup `jen_mac`), podepsaná je ad-hoc.
-- **Windows a Linux:** engine otevře stránku ve výchozím prohlížeči. Ukončí ho tlačítko „Zavřít
-  Golem Tvůrce“ (obrazovka Hotovo i Chyba). Když zavřeš jen okno prohlížeče, ukončí se sám asi za
-  5 minut (okno se hlásí přes `/api/ping`, parametr `-necinnost` lhůtu mění). Při zápisu na disk
+- **Windows:** aplikace s vlastním oknem (Microsoft Edge WebView2, ve Windows 11 a aktualizovaném
+  Windows 10 už je), s ikonou, názvem a údaji o verzi ve vlastnostech souboru. Okno je ve stejném
+  procesu jako engine, zavření okna aplikaci ukončí a při běžícím stahování nebo zápisu se zeptá
+  (`tvurce/window_windows.go`). Ikona, manifest a verze se vkládají do `.exe` z
+  `rsrc_windows_amd64.syso` (generuje `tvurce/tools/winres.sh`). Když WebView2 chybí, použije se
+  prohlížeč jako na Linuxu. Podepsaná aplikace to zatím není, takže SmartScreen při prvním spuštění varuje.
+- **Linux (a Windows bez WebView2):** engine otevře stránku ve výchozím prohlížeči. Ukončí ho tlačítko
+  „Zavřít Golem Tvůrce“ (obrazovka Hotovo i Chyba). Když zavřeš jen okno prohlížeče, ukončí se sám asi
+  za 5 minut (okno se hlásí přes `/api/ping`, parametr `-necinnost` lhůtu mění). Při zápisu na disk
   se nikdy sám neukončí.
 
 **Přenosný systém (`nix/portable.nix`):**
