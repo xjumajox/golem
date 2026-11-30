@@ -41,6 +41,7 @@ func main() {
 	noBrowser := flag.Bool("bez-prohlizece", false, "neotevírat prohlížeč automaticky")
 	idle := flag.Duration("necinnost", 5*time.Minute, "po jak dlouhé době bez okna prohlížeče se aplikace sama ukončí")
 	embedded := flag.Bool("okno", false, "režim vloženého okna aplikace: neotevírá prohlížeč, adresu a stav zápisu píše na standardní výstup a skončí, když se zavře standardní vstup")
+	windowTest := flag.String("zkouska-okna", "", "Windows: otevře okno, ověří stránku a výsledek zapíše do tohoto souboru (kontrola při sestavení)")
 	flag.Parse()
 
 	srv := newServer(*manifestURL)
@@ -50,6 +51,9 @@ func main() {
 		os.Exit(1)
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", ln.Addr().(*net.TCPAddr).Port)
+	httpSrv := &http.Server{Handler: srv.routes(), ReadHeaderTimeout: 10 * time.Second}
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- httpSrv.Serve(ln) }()
 	if *embedded {
 		// Okno aplikace (na macOS nativní obálka s WKWebView) si adresu a stav přečte odsud
 		// a řídí život enginu: zavře-li se vstup (okno skončilo, i násilně), končíme taky.
@@ -63,6 +67,11 @@ func main() {
 		fmt.Printf("GOLEM_URL %s\n", url)
 		go exitWhenStdinCloses()
 	} else {
+		// Windows: vlastní okno aplikace (Edge WebView2) ve stejném procesu; zavření okna = konec.
+		// Jinde nebo bez WebView2 se stránka otevře v prohlížeči.
+		if !*noBrowser && openWindow(url, srv, *windowTest) {
+			os.Exit(0)
+		}
 		fmt.Println("Golem Tvůrce běží na", url)
 		fmt.Println("Ukončíš ho tlačítkem v okně nebo zavřením tohoto okna. Když zavřeš jen okno prohlížeče, ukončí se sám asi za", *idle)
 		if !*noBrowser {
@@ -70,8 +79,7 @@ func main() {
 		}
 		go srv.idleExit(*idle)
 	}
-	httpSrv := &http.Server{Handler: srv.routes(), ReadHeaderTimeout: 10 * time.Second}
-	if err := httpSrv.Serve(ln); err != nil {
+	if err := <-serveErr; err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

@@ -6,7 +6,9 @@
 #   • jen nahrání (prevzit_beh = ID dřívějšího běhu): nic se nesestavuje, vezme se hotový
 #     artefakt golem-web z toho běhu, zkontroluje se podle manifestu a nahraje se na server;
 #   • jen aplikace pro macOS (jen_mac): na macOS runneru sestaví nativní okno aplikace s enginem
-#     a uloží ho jako artefakt golem-tvurce-macos. Linux se nesestavuje, nic se nenahrává.
+#     a uloží ho jako artefakt golem-tvurce-macos. Linux se nesestavuje, nic se nenahrává;
+#   • jen aplikace pro Windows (jen_win): na Windows runneru sestaví Golem Tvůrce s oknem (WebView2),
+#     zkontroluje ikonu, verzi a okno a uloží ho jako artefakt golem-tvurce-windows.
 name: Vydání Golem OS
 
 on:
@@ -22,6 +24,10 @@ on:
         default: ""
       jen_mac:
         description: "JEN APLIKACE PRO macOS: sestaví nativní Golem Tvůrce na macOS a uloží ho jako artefakt golem-tvurce-macos. Linux se nesestavuje, nic se nenahrává na server."
+        type: boolean
+        default: false
+      jen_win:
+        description: "JEN APLIKACE PRO WINDOWS: sestaví Golem Tvůrce s oknem na Windows, zkontroluje ho a uloží jako artefakt golem-tvurce-windows. Linux se nesestavuje, nic se nenahrává na server."
         type: boolean
         default: false
   push:
@@ -55,8 +61,63 @@ jobs:
           path: dist-mac/GolemTvurce-macOS.zip
           retention-days: 14
 
+  win-aplikace:
+    if: ${{ inputs.jen_win }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Testy
+        working-directory: tvurce
+        run: go test ./...
+
+      - name: Sestavit Golem Tvůrce pro Windows
+        working-directory: tvurce
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p ../dist-win
+          go build -trimpath -ldflags "-s -w -H windowsgui" -o ../dist-win/GolemTvurce-Windows.exe .
+          ls -l ../dist-win
+
+      - name: Zkontrolovat vlastnosti souboru (ikona a verze)
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "dist-win/GolemTvurce-Windows.exe").Path
+          $v = (Get-Item $exe).VersionInfo
+          "ProductName=$($v.ProductName) | FileVersion=$($v.FileVersion) | CompanyName=$($v.CompanyName) | Popis=$($v.FileDescription)"
+          if ($v.ProductName -ne "Golem Tvůrce") { throw "V souboru chybí informace o verzi" }
+          Add-Type -AssemblyName System.Drawing
+          $ico = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+          "Ikona souboru: $($ico.Width)x$($ico.Height)"
+          if ($ico.Width -lt 16) { throw "V souboru chybí ikona" }
+
+      - name: Zkontrolovat okno (spustí ho, načte stránku enginu a zavolá engine)
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "dist-win/GolemTvurce-Windows.exe").Path
+          $result = Join-Path $PWD "zkouska-okna.txt"
+          $p = Start-Process -FilePath $exe -ArgumentList @("-zkouska-okna", $result) -PassThru -Wait
+          if (Test-Path $result) { Get-Content $result } else { "Výsledek se nezapsal." }
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $result) -or -not ((Get-Content $result -Raw) -like "OK *")) {
+            throw "Kontrola okna selhala (kód $($p.ExitCode))."
+          }
+
+      - name: Uložit jako artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: golem-tvurce-windows
+          path: dist-win/GolemTvurce-Windows.exe
+          retention-days: 14
+
   vydani:
-    if: ${{ !inputs.jen_mac }}
+    if: ${{ !inputs.jen_mac && !inputs.jen_win }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:

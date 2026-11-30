@@ -11,7 +11,9 @@ stdenvNoCC.mkDerivation {
 
   buildPhase = ''
     runHook preBuild
-    export HOME=$TMPDIR GOCACHE=$TMPDIR/go-cache GOPATH=$TMPDIR/go GOTOOLCHAIN=local
+    export HOME=$TMPDIR GOCACHE=$TMPDIR/go-cache GOPATH=$TMPDIR/go GOTOOLCHAIN=local GOPROXY=off
+    # Bez sítě nejde stáhnout Go 1.22 pro Intel část macOS (viz build.sh) – použije se místní Go.
+    export GO_INTEL_MAC=local
     patchShebangs build.sh
     ./build.sh $out
     runHook postBuild

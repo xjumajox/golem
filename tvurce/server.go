@@ -380,6 +380,13 @@ func (s *server) work(ctx context.Context, m *Manifest, d *Disk, req *createReq)
 	}
 }
 
+// isBusy: právě se stahuje nebo zapisuje.
+func (s *server) isBusy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.busy
+}
+
 // isIdle: nikdo se neozval déle než `after` a neprobíhá zápis na disk.
 func (s *server) isIdle(after time.Duration) bool {
 	s.mu.Lock()

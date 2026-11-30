@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Vyrobí mac/ikona.png (1024×1024, průhledné rohy, stín) z mac/ikona-original.png.
+"""Vyrobí ikony aplikace z mac/ikona-original.png:
+  • mac/ikona.png  – 1024×1024, průhledné rohy, stín (macOS)
+  • win/ikona.ico  – 256…16 px (Windows)
 
     python3 tools/ikona.py
 
 Originál je čtvercová grafika s rámečkem uvnitř. macOS očekává zaoblenou ikonu uprostřed
 plátna 1024×1024 s okrajem (motiv 824 px) a jemným stínem. Zaoblení odpovídá rámečku v grafice.
-Nástroj build-mac.sh z výsledné ikona.png vyrobí všechny velikosti pro AppIcon.icns.
+Nástroj build-mac.sh z ikona.png vyrobí všechny velikosti pro AppIcon.icns, tools/winres.sh
+z ikona.ico prostředky pro Windows.
 """
 import os
 import sys
@@ -33,7 +36,15 @@ mask = mask.resize((W, W), Image.LANCZOS)
 art = img.copy()
 art.putalpha(mask)
 box = (int(inset), int(inset), int(W - inset), int(W - inset))
-art = art.crop(box).resize((824, 824), Image.LANCZOS)
+icon_art = art.crop(box)  # zaoblený čtverec bez okrajů (pro Windows)
+art = icon_art.resize((824, 824), Image.LANCZOS)
+
+# Windows: ikona programu (.ico s více velikostmi) – bez okraje a stínu, ty tam dělá Windows sám.
+win_dst = os.path.join(here, "..", "win", "ikona.ico")
+os.makedirs(os.path.dirname(win_dst), exist_ok=True)
+icon_art.resize((256, 256), Image.LANCZOS).save(
+    win_dst, format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (24, 24), (16, 16)])
+print("zapsáno", os.path.normpath(win_dst))
 
 canvas = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
 shadow = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
