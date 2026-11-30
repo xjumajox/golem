@@ -138,6 +138,14 @@ Windows, macOS i Linux; ZIP pro macOS obsahuje commit 74a5367 a `LSMinimumSystem
 `?v=<sestavení>` (Cloudflare jinak drží starou aplikaci). Nahrávání prošlo bez chyby z nedostatku místa. Hlavičky na
 serveru jde ověřit `curl -I …?nc=$(date +%s)`.
 
+**Web a Tvůrce v novém vzhledu (vydáno 2026-11-30 z `main` 0e4f864, run 46535710101, bez nového obrazu přes `prevzit_beh`):**
+web podle „Web Design 1.0“ a Tvůrce se stejnými komponenty. Na serveru ověřeno stažením: manifest (`aplikace.sestaveni` = `0e4f864`,
+`aplikace.soubory` se součty), 8 částí obrazu, všech 26 souborů webu (index/css/js shodné s repozitářem) a aplikace pro Windows,
+macOS a Linux (velikost i SHA-256 podle manifestu, v binárkách commit 0e4f864). Živá stránka se v prohlížeči vykreslí správně.
+Cloudflare k HTML na serveru přidává skript Web Analytics (`static.cloudflareinsights.com/beacon.min.js`); CSP v `index.html` ho
+blokuje (v konzoli je jedno hlášení, stránka funguje). Je to záměr: web slibuje žádné externí trackery. Chce-li provozovatel
+statistiky, buď to povolit v CSP (`script-src` a `connect-src`), nebo je v Cloudflare vypnout.
+
 **Neověřeno u 0.3 (co otestovat na hardwaru jako první):** start nového obrazu (Plasma, motiv SDDM, animace Plymouth
 a kontrola, že `timeout 0` ukáže jen Golema); první přihlášení (`golem-prvni-prihlaseni`: barvy, tapeta, panel) a průvodce
 v kiosku Firefoxu; model Ollamy vestavěný přes symlinky (`importOllamaModels`, `ollama list` hned po startu); Bluetooth
