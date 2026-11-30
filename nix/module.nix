@@ -7,10 +7,12 @@
 
 let
   cfg = config.golem;
+  ai = import ./ai-modely.nix { inherit lib pkgs; };
   inherit (lib) mkOption mkEnableOption mkIf mkMerge mkDefault types;
 
   golem = pkgs.callPackage ./package.nix { };
 
+  # Úrovně modelů. „nano“ je vestavěný (součást obrazu), ostatní se dostahují na přání uživatele.
   tierModels = {
     # ~18 GB: GPU s 24 GB VRAM a víc
     velky = "qwen3.8:27b";
@@ -20,12 +22,12 @@ let
     maly = "qwen3.5:9b";
     # ~3,5 GB: slabší počítače s 8 GB RAM
     mini = "qwen3.5:4b";
-    # ~3 GB: nouzově pro velmi slabé počítače
+    # ~2,7 GB: vestavěný model, funguje hned a na každém počítači s 8 GB RAM
     nano = "qwen3.5:2b";
   };
   autoTier = cfg.modelTier == "auto" && cfg.model == null;
   model = if cfg.model != null then cfg.model
-    else if autoTier then tierModels.maly
+    else if autoTier then ai.bundledModel
     else tierModels.${cfg.modelTier};
 
   ollamaPackage = {
@@ -52,11 +54,27 @@ let
     doCheck = false;
   });
 
-  voskModel = "vosk-model-small-cs-0.4-rhasspy";
+  voskModel = ai.voskName;
 
   modelDir = "/var/lib/golem/modely";
-  whisperFile = "${modelDir}/ggml-${cfg.voice.whisperModel}.bin";
-  voiceFile = "${modelDir}/${cfg.voice.piperVoice}.onnx";
+  whisperFile = if cfg.ai.bundled then ai.whisperFile else "${modelDir}/ggml-${cfg.voice.whisperModel}.bin";
+  voiceFile = if cfg.ai.bundled then ai.piperFile else "${modelDir}/${cfg.voice.piperVoice}.onnx";
+  voskDir = if cfg.ai.bundled then ai.voskDir else "${modelDir}/${voskModel}";
+
+  # Vestavěný model Ollamy se při startu služby propojí do jejího úložiště (symbolické odkazy do /nix/store,
+  # takže nezabírá místo dvakrát). Běží pod uživatelem služby, ať jí soubory patří.
+  importOllamaModels = pkgs.writeShellScript "golem-ollama-import" ''
+    set -eu
+    dst=${config.services.ollama.modelsDir}
+    mkdir -p "$dst/blobs" "$dst/manifests"
+    for f in ${ai.ollamaModels}/blobs/*; do
+      ln -sfn "$f" "$dst/blobs/$(basename "$f")"
+    done
+    (cd ${ai.ollamaModels}/manifests && find . -type f) | while read -r f; do
+      mkdir -p "$dst/manifests/$(dirname "$f")"
+      install -m 0644 "${ai.ollamaModels}/manifests/$f" "$dst/manifests/$f"
+    done
+  '';
 
   state =
     if cfg.stateFile != null && builtins.pathExists cfg.stateFile
@@ -97,34 +115,10 @@ let
     '';
   };
 
-  welcome = pkgs.writeShellScript "golem-uvitani" ''
-    marker="''${XDG_DATA_HOME:-$HOME/.local/share}/golem/uvitano"
-    [ -e "$marker" ] && exit 0
-    mkdir -p "$(dirname "$marker")" && touch "$marker"
-    exec ${pkgs.gnome-console}/bin/kgx --title=Golem -- ${golem}/bin/golem "Ahoj! Představ se mi prosím v pár větách a řekni, s čím mi můžeš pomoct."
-  '';
-
-  desktopItems = [
-    (pkgs.makeDesktopItem {
-      name = "golem";
-      desktopName = "Golem";
-      genericName = "AI asistent";
-      comment = "Lokální AI asistent, který ovládá počítač";
-      exec = "kgx --title=Golem -- golem";
-      icon = "user-available-symbolic";
-      categories = [ "Utility" "System" ];
-    })
-    (pkgs.makeDesktopItem {
-      name = "golem-hlas";
-      desktopName = "Golem – hlasem";
-      comment = "Mluv s Golemem pomocí mikrofonu";
-      exec = "kgx --title=Golem -- golem --hlas";
-      icon = "audio-input-microphone-symbolic";
-      categories = [ "Utility" ];
-    })
-  ];
 in
 {
+  imports = [ ./desktop.nix ];
+
   options.golem = {
     enable = mkEnableOption "Golem, lokálního AI agenta operačního systému";
 
@@ -161,8 +155,21 @@ in
 
     pullModels = mkOption {
       type = types.bool;
+      default = false;
+      description = ''
+        Stáhnout vybraný model (`model`, `extraModels`) automaticky po startu. Standardně vypnuto:
+        vestavěný model funguje hned a větší model si uživatel stáhne v průvodci, až bude chtít.
+      '';
+    };
+
+    ai.bundled = mkOption {
+      type = types.bool;
       default = true;
-      description = "Stáhnout modely automaticky po startu (jednorázově, vyžaduje internet).";
+      description = ''
+        Základní AI je součástí systému (jazykový model Ollamy, rozpoznávání a syntéza řeči, probouzecí
+        slovo), takže Golem funguje hned po prvním startu a bez internetu. Vypni jen u systému, kde
+        na velikosti záleží víc.
+      '';
     };
 
     think = mkOption {
@@ -185,8 +192,8 @@ in
       };
       whisperModel = mkOption {
         type = types.str;
-        default = "large-v3-turbo-q5_0";
-        description = "Model whisper.cpp pro rozpoznávání řeči. Na slabém procesoru zkus `medium-q5_0`.";
+        default = "small-q5_1";
+        description = "Model whisper.cpp při stahování (vestavěný je small-q5_1; přesnější je `large-v3-turbo-q5_0`).";
       };
       piperVoice = mkOption {
         type = types.str;
@@ -210,9 +217,9 @@ in
     };
 
     desktop = mkOption {
-      type = types.enum [ "gnome" "none" ];
-      default = "gnome";
-      description = "Grafické prostředí. `none` = jen textová konzole.";
+      type = types.enum [ "plasma" "gnome" "none" ];
+      default = "plasma";
+      description = "Grafické prostředí. `plasma` = KDE Plasma 6 v motivu Golem OS, `none` = jen textová konzole.";
     };
 
     flakeDir = mkOption {
@@ -256,9 +263,10 @@ in
           OLLAMA_CONTEXT_LENGTH = toString cfg.contextLength;
         };
       };
+      systemd.services.ollama.serviceConfig.ExecStartPre = mkIf cfg.ai.bundled [ "${importOllamaModels}" ];
 
       # --- AI: hlas ------------------------------------------------------
-      systemd.services.golem-models = mkIf (cfg.voice.enable && cfg.pullModels) {
+      systemd.services.golem-models = mkIf (cfg.voice.enable && cfg.pullModels && !cfg.ai.bundled) {
         description = "Golem – stažení hlasových modelů";
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
@@ -317,7 +325,8 @@ in
         whisper_model = whisperFile;
         piper_bin = "${piper}/bin/piper";
         piper_voice = voiceFile;
-        vosk_model = "${modelDir}/${voskModel}";
+        vosk_model = voskDir;
+        bundled_model = ai.bundledModel;
         tier_models = tierModels;
         helper = "${golem}/bin/golem-helper";
         flake_dir = cfg.flakeDir;
@@ -327,7 +336,6 @@ in
 
       environment.systemPackages =
         [ golem whisperPackage piper downloadModels pkgs.git pkgs.libnotify pkgs.jq pkgs.alsa-utils ]
-        ++ lib.optionals (cfg.desktop == "gnome") desktopItems
         ++ statePackages;
 
       systemd.user.services.golem-agent = {
@@ -371,6 +379,18 @@ in
       };
       security.rtkit.enable = mkDefault true;
 
+      # Velký model dokáže zabrat skoro celou paměť. Radši ukončit ho, než aby zamrzla celá plocha.
+      services.earlyoom = {
+        enable = mkDefault true;
+        freeMemThreshold = mkDefault 5;
+        enableNotifications = mkDefault true;
+      };
+      # Přenosný disk nesmí zaplnit protokoly.
+      services.journald.settings.Journal = {
+        SystemMaxUse = mkDefault "300M";
+        RuntimeMaxUse = mkDefault "100M";
+      };
+
       services.getty.helpLine = lib.mkAfter ''
 
         Golem OS – napiš „golem“ a stiskni Enter, pomůžu ti s čímkoli v počítači.
@@ -413,53 +433,6 @@ in
           StateDirectoryMode = "0755";
         };
       };
-    })
-
-    # --- plocha ---------------------------------------------------------------
-    (mkIf (cfg.desktop == "gnome") {
-      services.displayManager.gdm.enable = true;
-      services.desktopManager.gnome.enable = true;
-
-      environment.etc."xdg/autostart/golem-uvitani.desktop".text = ''
-        [Desktop Entry]
-        Type=Application
-        Name=Golem – uvítání
-        Exec=${welcome}
-        NoDisplay=true
-        X-GNOME-Autostart-Phase=Applications
-      '';
-
-      programs.dconf.profiles.user.databases = [
-        {
-          settings = {
-            "org/gnome/desktop/input-sources".sources = [
-              (lib.gvariant.mkTuple [ "xkb" "cz" ])
-              (lib.gvariant.mkTuple [ "xkb" "us" ])
-            ];
-            "org/gnome/shell".favorite-apps = [
-              "golem.desktop"
-              "firefox.desktop"
-              "org.gnome.Nautilus.desktop"
-              "org.gnome.Console.desktop"
-            ];
-            "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = [
-              "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/golem/"
-              "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/golem-hlas/"
-            ];
-            "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/golem" = {
-              name = "Golem";
-              command = "kgx --title=Golem -- golem";
-              binding = "<Super>g";
-            };
-            "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/golem-hlas" = {
-              name = "Golem hlasem";
-              command = "kgx --title=Golem -- golem --hlas";
-              binding = "<Super><Shift>g";
-            };
-          };
-        }
-      ];
-      programs.firefox.enable = mkDefault true;
     })
   ]);
 }

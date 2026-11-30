@@ -173,8 +173,8 @@ class HardwareTest(unittest.TestCase):
         self.assertEqual(hardware.choose_tier({"vram_gb": 16, "ram_gb": 16}), "stredni")
         self.assertEqual(hardware.choose_tier({"vram_gb": 8, "ram_gb": 16}), "maly")
         self.assertEqual(hardware.choose_tier({"vram_gb": 4, "ram_gb": 8}), "mini")
-        self.assertEqual(hardware.choose_tier({"vram_gb": 0, "ram_gb": 64}), "maly")  # na CPU max „maly“
-        self.assertEqual(hardware.choose_tier({"vram_gb": 0, "ram_gb": 16}), "maly")
+        self.assertEqual(hardware.choose_tier({"vram_gb": 0, "ram_gb": 64}), "mini")  # na procesoru max „mini“
+        self.assertEqual(hardware.choose_tier({"vram_gb": 0, "ram_gb": 16}), "mini")
         self.assertEqual(hardware.choose_tier({"vram_gb": 0, "ram_gb": 8}), "mini")
         self.assertEqual(hardware.choose_tier({"vram_gb": 0, "ram_gb": 4}), "nano")
 
@@ -182,6 +182,14 @@ class HardwareTest(unittest.TestCase):
         tiers = {"velky": "qwen3.8:27b", "stredni": "gemma4:12b", "maly": "qwen3.5:9b", "mini": "qwen3.5:4b", "nano": "qwen3.5:2b"}
         self.assertEqual(hardware.fallback_model("velky", tiers, ["qwen3.5:4b", "gemma4:12b"]), "gemma4:12b")
         self.assertEqual(hardware.fallback_model("mini", tiers, ["gemma4:12b"]), None)
+
+    def test_best_installed(self):
+        tiers = {"nano": "a:2b", "mini": "a:4b", "maly": "a:9b", "stredni": "g:12b", "velky": "q:27b"}
+        # Doporučený model chybí, vezme se největší nainstalovaný do úrovně.
+        self.assertEqual(hardware.best_installed("stredni", tiers, ["a:2b", "a:9b"]), "a:9b")
+        # Žádný nižší model, ale je nainstalovaný vyšší: lepší než nic.
+        self.assertEqual(hardware.best_installed("nano", tiers, ["g:12b"]), "g:12b")
+        self.assertIsNone(hardware.best_installed("mini", tiers, []))
 
     def test_sysfs(self):
         d = Path(TMP) / "drm/card1/device"

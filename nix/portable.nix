@@ -51,20 +51,31 @@ in
     enable = true;
     gpu = "auto";
     modelTier = lib.mkDefault "auto";
-    desktop = "gnome";
+    desktop = "plasma";
     firstBoot.enable = true;
   };
 
   networking.hostName = lib.mkDefault "golem";
 
   # --- zavaděč: jen UEFI, bez zápisu do NVRAM cizích počítačů ------------------
+  # Start je tichý: nabídka zavaděče se neukazuje (timeout 0), hned naběhne animace Golema. Nabídku
+  # (předchozí verze systému, mac-t2, záchranný režim) ukáže stisk mezerníku při startu.
+  # ESP má 1 GB a každá verze systému tam má jádro a initrd (v mac-t2 jiné), proto jen pár verzí.
   boot.loader.systemd-boot = {
     enable = true;
-    configurationLimit = 10;
+    configurationLimit = 5;
     editor = false;
+    # Disk vytvořený na Macu s čipem T2 má na ESP firmware z macOS. Tam musí být nabídka vidět pár
+    # vteřin, aby šla vybrat položka mac-t2 (jádro s klávesnicí a touchpadem). Platí i po každé
+    # přestavbě systému, proto je to tady a ne jen v Golem Tvůrci.
+    extraInstallCommands = ''
+      if [ -d /boot/golem/apple-firmware ] && [ -f /boot/loader/loader.conf ]; then
+        ${pkgs.gnused}/bin/sed -i 's/^timeout .*/timeout 4/' /boot/loader/loader.conf
+      fi
+    '';
   };
   boot.loader.efi.canTouchEfiVariables = false;
-  boot.loader.timeout = 5;
+  boot.loader.timeout = 0;
 
   # --- disk: po prvním startu se rozroste na celé SSD -------------------------
   boot.growPartition = true;
@@ -110,5 +121,18 @@ in
         ExecStart = lib.getExe macFirmware;
       };
     };
+  };
+
+  # --- Záchranný režim bez AI --------------------------------------------------------------------------
+  # Stejný systém a plocha, ale bez Golema, Ollamy a hlasu, s podrobným výpisem při startu. Hodí se,
+  # když něco s AI nejde, nebo je potřeba počítač jen opravit. Má stejné jádro i initrd jako běžná
+  # položka, takže se nezvětší ani ESP.
+  specialisation.zachrana.configuration = {
+    system.nixos.tags = [ "zachrana" ];
+    boot.kernelParams = lib.mkForce [ "usbcore.autosuspend=-1" "loglevel=4" ];
+    services.ollama.enable = lib.mkForce false;
+    systemd.services.golem-vyber-model.enable = lib.mkForce false;
+    systemd.user.services.golem-agent.enable = lib.mkForce false;
+    systemd.user.services.golem-naslouchani.enable = lib.mkForce false;
   };
 }

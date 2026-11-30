@@ -43,7 +43,7 @@ def parse_setup(data: bytes) -> dict | None:
     if not _HASH_RE.match(pw):
         raise ValueError("neplatný otisk hesla")
     name = re.sub(r"[:,\n\r\t]", " ", str(obj.get("jmeno", user)))[:80].strip() or user
-    return {"uzivatel": user, "jmeno": name, "heslo_hash": pw}
+    return {"uzivatel": user, "jmeno": name, "heslo_hash": pw, "autologin": obj.get("autologin") is True}
 
 
 def run(argv: list[str], **kw) -> subprocess.CompletedProcess:
@@ -83,6 +83,20 @@ def create_user(user: str, name: str, pw_hash: str | None) -> None:
         run(["passwd", "--expire", user])
 
 
+SDDM_DIR = Path("/etc/sddm.conf.d")
+
+
+def write_autologin(user: str, directory: Path = SDDM_DIR) -> bool:
+    """Automatické přihlášení uživatele (pro disk bez kabelové klávesnice: bezdrátovou je nutné napřed spárovat).
+
+    Zapisuje se vedle konfigurace NixOS, aby přežilo přestavbu systému. Vrací False, když SDDM není.
+    """
+    if not directory.is_dir():
+        return False
+    (directory / "50-golem-autologin.conf").write_text(f"[Autologin]\nUser={user}\nSession=plasma.desktop\n")
+    return True
+
+
 def main() -> None:
     if DONE.exists():
         return
@@ -98,6 +112,8 @@ def main() -> None:
     if setup:
         create_user(setup["uzivatel"], setup["jmeno"], setup["heslo_hash"])
         print(f"Vytvořen uživatel {setup['uzivatel']}.")
+        if setup["autologin"] and write_autologin(setup["uzivatel"]):
+            print("Zapnuto automatické přihlášení.")
     elif not has_normal_user():
         create_user("golem", "Golem", None)
         print("Vytvořen výchozí uživatel golem (heslo golem, při přihlášení se změní).")

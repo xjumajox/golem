@@ -3,9 +3,12 @@
 Hodí se hlavně pro přenosnou verzi na SSD: jednou běží na herním PC s velkou
 grafikou, jindy na starém MacBooku. Spouští se při každém startu:
   * zjistí RAM a paměť grafické karty (z logu Ollamy, sysfs nebo nvidia-smi),
-  * vybere vhodnou velikost modelu,
-  * pokud model ještě není stažený a je internet, stáhne ho (mezitím se použije
-    největší už stažený model, který se do počítače vejde),
+  * doporučí vhodnou velikost modelu,
+  * použije největší už nainstalovaný model, který se do počítače vejde (vestavěný „nano“
+    je k dispozici vždycky, takže Golem funguje hned a bez internetu),
+  * nic nestahuje. Větší model nabídne průvodce a stáhne se jen na pokyn uživatele.
+    Kdo chce staré chování (stáhnout doporučený model sám, když je internet), nastaví
+    v konfiguraci "stahovat_automaticky": true.
   * výsledek zapíše do /var/lib/golem/config.json.
 Ruční volba uživatele (golem --model) má vždy přednost.
 """
@@ -101,14 +104,14 @@ def detect() -> dict[str, Any]:
 
 
 def choose_tier(hw: dict[str, Any]) -> str:
+    """Doporučená úroveň modelu. Bez výkonné grafiky běží model na procesoru, a tam je větší model než
+    „mini“ už pomalý (několik slov za sekundu), takže se nedoporučuje. Uživatel si může vybrat větší."""
     vram, ram = hw.get("vram_gb", 0), hw.get("ram_gb", 0)
     for tier in reversed(TIER_ORDER):
         if vram >= TIER_NEED_VRAM[tier] and ram >= min(TIER_NEED_RAM[tier], 12):
             return tier
-    # Bez dostatečné grafiky běží model na procesoru – tam nemá smysl víc než „maly“.
-    for tier in reversed(TIER_ORDER[: TIER_ORDER.index("maly") + 1]):
-        if ram >= TIER_NEED_RAM[tier]:
-            return tier
+    if ram >= TIER_NEED_RAM["mini"]:
+        return "mini"
     return "nano"
 
 
@@ -135,6 +138,19 @@ def write_auto(updates: dict[str, Any]) -> None:
     gconfig.save_user(updates, path=gconfig.auto_config_path())
 
 
+def best_installed(tier: str, tier_models: dict[str, str], installed: list[str]) -> str | None:
+    """Největší nainstalovaný model do úrovně `tier`; když takový není, nejmenší nainstalovaný z katalogu."""
+    m = fallback_model(tier, tier_models, installed)
+    if m:
+        return m
+    names = {n.removesuffix(":latest") for n in installed}
+    for t in TIER_ORDER:
+        cand = tier_models.get(t)
+        if cand and cand.removesuffix(":latest") in names:
+            return cand
+    return None
+
+
 def main() -> None:
     cfg = gconfig.load()
     llm = Ollama(cfg["ollama_url"], timeout=3600)
@@ -154,12 +170,15 @@ def main() -> None:
         installed = llm.list_models()
     except OllamaError:
         installed = []
-    print(f"Hardware: RAM {hw['ram_gb']} GB, VRAM {hw['vram_gb']} GB {hw['gpu']} → úroveň {tier} ({wanted})", flush=True)
+    print(f"Hardware: RAM {hw['ram_gb']} GB, VRAM {hw['vram_gb']} GB {hw['gpu']} → doporučená úroveň {tier} ({wanted})", flush=True)
 
     have = wanted.removesuffix(":latest") in {n.removesuffix(":latest") for n in installed}
-    current = wanted if have else fallback_model(tier, tiers, installed)
-    write_auto({"model": current or wanted, "hw": hw, "tier": tier})
-    if have:
+    current = wanted if have else best_installed(tier, tiers, installed)
+    # Bez nainstalovaného modelu z katalogu zůstává to, co je v konfiguraci (vestavěný model).
+    write_auto({"model": current or cfg["model"], "hw": hw, "tier": tier, "doporuceny_model": wanted, "doporuceny_stazeny": have})
+    if have or not cfg.get("stahovat_automaticky"):
+        if not have:
+            print(f"Doporučený model {wanted} není stažený. Stáhnout ho jde v průvodci (golem-pruvodce).", flush=True)
         return
     if not online():
         print("Bez internetu – model stáhnu, až bude připojení.", flush=True)
@@ -177,7 +196,7 @@ def main() -> None:
     except OllamaError as e:
         print(f"Stažení selhalo: {e}", flush=True)
         raise SystemExit(1)
-    write_auto({"model": wanted, "hw": hw, "tier": tier})
+    write_auto({"model": wanted, "hw": hw, "tier": tier, "doporuceny_model": wanted, "doporuceny_stazeny": True})
     print(f"Hotovo, Golem teď používá {wanted}.", flush=True)
 
 

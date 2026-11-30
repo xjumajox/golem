@@ -99,6 +99,11 @@
         portable = portable.config.system.build.golemImage;
         # Aplikace Golem Tvůrce pro Windows, macOS a Linux
         tvurce = pkgs.callPackage ./tvurce/package.nix { };
+        # Vzhled a vestavěná AI samostatně (rychlá kontrola v CI: `nix build .#branding .#ai-modely …`)
+        branding = (import ./nix/motiv.nix { inherit pkgs; }).branding;
+        plymouth-theme = (import ./nix/motiv.nix { inherit pkgs; }).plymouthTheme;
+        sddm-theme = (import ./nix/motiv.nix { inherit pkgs; }).sddmTheme;
+        ai-modely = (import ./nix/ai-modely.nix { inherit lib pkgs; }).all;
       };
 
       nixosModules.default = ./nix/module.nix;

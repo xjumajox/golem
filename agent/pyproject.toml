@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "golem"
-version = "0.2.0"
+version = "0.3.0"
 description = "Golem – lokální AI agent pro Golem OS (NixOS), mluví česky"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -17,6 +17,10 @@ golem-helper = "golem.helper:main"
 golem-naslouchani = "golem.wake:main"
 golem-vyber-model = "golem.hardware:main"
 golem-prvni-start = "golem.firstboot:main"
+golem-pruvodce = "golem.pruvodce:main"
 
 [tool.setuptools]
 packages = ["golem"]
+
+[tool.setuptools.package-data]
+golem = ["pruvodce_ui/*", "pruvodce_ui/fonty/*"]

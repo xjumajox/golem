@@ -446,6 +446,16 @@ def _desktop_entries() -> dict[str, str]:
     return found
 
 
+def _desktop_file(app_id: str) -> Path | None:
+    dirs = [Path.home() / ".local/share/applications", Path("/run/current-system/sw/share/applications")]
+    dirs += [Path(d) / "applications" for d in os.environ.get("XDG_DATA_DIRS", "").split(":") if d]
+    for d in dirs:
+        f = d / f"{app_id}.desktop"
+        if f.is_file():
+            return f
+    return None
+
+
 @tool("list_applications", "Vypíše nainstalované grafické aplikace (ID a název).", {})
 def list_applications(a: dict[str, Any], ctx: ToolContext) -> str:
     apps = _desktop_entries()
@@ -480,7 +490,16 @@ def open_target(a: dict[str, Any], ctx: ToolContext) -> str:
     apps = _desktop_entries()
     app_id = target[:-8] if target.endswith(".desktop") else target
     if app_id in apps:
-        argv = ["gtk-launch", app_id]
+        # gtk-launch je z GTK, na ploše Plasma bývá k dispozici jen `gio launch` nebo kioclient.
+        entry = _desktop_file(app_id)
+        if shutil.which("gtk-launch"):
+            argv = ["gtk-launch", app_id]
+        elif entry and shutil.which("gio"):
+            argv = ["gio", "launch", str(entry)]
+        elif entry and shutil.which("kioclient"):
+            argv = ["kioclient", "exec", str(entry)]
+        else:
+            argv = ["xdg-open", os.path.expanduser(target)]
     else:
         argv = ["xdg-open", os.path.expanduser(target)]
     if not shutil.which(argv[0]):

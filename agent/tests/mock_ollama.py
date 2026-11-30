@@ -12,6 +12,7 @@ class MockOllama:
         self.script = list(script)
         self.caps = caps if caps is not None else ["completion", "tools"]
         self.requests: list[dict] = []
+        self.pulls: list[str] = []
         outer = self
 
         class H(BaseHTTPRequestHandler):
@@ -38,6 +39,18 @@ class MockOllama:
                 payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if self.path == "/api/show":
                     self._json({"capabilities": outer.caps})
+                    return
+                if self.path == "/api/pull":
+                    outer.pulls.append(payload.get("model"))
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/x-ndjson")
+                    self.end_headers()
+                    for obj in ({"status": "pulling manifest"},
+                                {"status": "pulling abc", "total": 100, "completed": 40},
+                                {"status": "pulling abc", "total": 100, "completed": 100},
+                                {"status": "success"}):
+                        self.wfile.write((json.dumps(obj) + "\n").encode())
+                        self.wfile.flush()
                     return
                 if self.path != "/api/chat":
                     self.send_error(404)
@@ -66,6 +79,7 @@ class MockOllama:
 
     def close(self) -> None:
         self.server.shutdown()
+        self.server.server_close()  # jinak by spojení k „vypnuté“ Ollamě viselo, ne selhalo
 
 
 def call(name: str, **args) -> dict:

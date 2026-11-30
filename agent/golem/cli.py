@@ -416,10 +416,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--test-cestiny", nargs="*", metavar="MODEL", help="otestovat češtinu a nástroje stažených modelů")
     p.add_argument("--naslouchani", nargs="?", const="", choices=["", "ano", "ne"], metavar="ano|ne",
                    help="zapnout/vypnout probouzecí slovo „Golem“ (bez hodnoty zobrazí stav)")
+    p.add_argument("--pruvodce", action="store_true", help="otevřít úvodního průvodce (AI nástroje, modely, hlas)")
     p.add_argument("--primo", action="store_true", help="nepoužívat službu golem-agent, běžet v tomto procesu")
     args = p.parse_args(argv)
     cfg = gconfig.load()
 
+    if args.pruvodce:
+        from . import pruvodce
+        return pruvodce.serve()
     if args.stav:
         return cmd_status(cfg)
     if args.model is not None:

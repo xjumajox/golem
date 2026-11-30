@@ -16,7 +16,9 @@ from typing import Any
 
 DEFAULTS: dict[str, Any] = {
     "ollama_url": "http://127.0.0.1:11434",
-    "model": "qwen3.5:9b",
+    "model": "qwen3.5:2b",
+    "bundled_model": "qwen3.5:2b",
+    "stahovat_automaticky": False,
     "think": False,
     "show_thinking": False,
     "num_ctx": 16384,

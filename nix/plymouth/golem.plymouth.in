@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Golem OS
+Description=Tichý start: jen Golem, bez textu a bez falešného postupu
+ModuleName=script
+
+[script]
+ImageDir=@out@/share/plymouth/themes/golem
+ScriptFile=@out@/share/plymouth/themes/golem/golem.script

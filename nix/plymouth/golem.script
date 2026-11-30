@@ -1,0 +1,87 @@
+# Golem OS – tichý start: jen Golem. Žádný text, žádná procenta, žádná tvrzení o AI.
+# (Grafický manuál: v initrd se nesmí ukazovat falešný postup. Animace běží podle času,
+#  ale nikdy neukazuje „hotovo“ – po probuzení Golem jen jemně dýchá, dokud systém neskončí start.)
+# Esc přepne na podrobný text (to řeší Plymouth sám), zadání hesla a hlášení se ukážou nativně.
+
+Window.SetBackgroundTopColor(0.0196, 0.0275, 0.0510);
+Window.SetBackgroundBottomColor(0.0196, 0.0275, 0.0510);
+
+FRAMES = 25;          # klíčových snímků (každý je 4 snímky původní animace)
+KEY_SECONDS = 0.34;   # délka jednoho klíčového snímku, mezi nimi se plynule prolíná
+BREATH_SECONDS = 3.4; # délka jednoho nádechu po probuzení
+REFRESH = 50;         # Plymouth volá obnovení asi 50× za sekundu
+PI = 3.14159265;
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+# --- snímky (z výřezu 390×540 se Golem zvětší na ~72 % výšky obrazovky) ---------------------
+sprite_h = Math.Int(screen_h * 0.72);
+sprite_w = Math.Int(sprite_h * 390 / 540);
+for (i = 0; i < FRAMES; i++) {
+  if (i < 10) name = "f0" + i + ".png";
+  else name = "f" + i + ".png";
+  frame[i] = Image(name).Scale(sprite_w, sprite_h);
+}
+pos_x = Math.Int((screen_w - sprite_w) / 2);
+pos_y = Math.Int((screen_h - sprite_h) / 2);
+
+base = Sprite();
+base.SetPosition(pos_x, pos_y, 10);
+base.SetImage(frame[0]);
+over = Sprite();
+over.SetPosition(pos_x, pos_y, 11);
+over.SetOpacity(0);
+
+counter = 0;
+fun refresh_callback() {
+  t = counter / REFRESH;
+  counter++;
+  p = t / KEY_SECONDS;
+  if (p < FRAMES - 1) {
+    i = Math.Int(p);
+    base.SetImage(frame[i]);
+    over.SetImage(frame[i + 1]);
+    over.SetOpacity(p - i);
+  } else {
+    # Golem je probuzený: jemné dýchání mezi posledním a o něco tlumenějším snímkem.
+    base.SetImage(frame[FRAMES - 1]);
+    over.SetImage(frame[FRAMES - 6]);
+    ph = (t - (FRAMES - 1) * KEY_SECONDS) / BREATH_SECONDS;
+    over.SetOpacity(0.5 - 0.5 * Math.Cos(2 * PI * ph));
+  }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# --- zadání hesla (např. při šifrovaném disku) --------------------------------------------------
+prompt_sprite = Sprite();
+bullet_sprite = Sprite();
+fun display_password_callback(prompt, bullets) {
+  txt = Image.Text(prompt, 0.89, 0.93, 0.96);
+  prompt_sprite.SetImage(txt);
+  prompt_sprite.SetPosition(Math.Int((screen_w - txt.GetWidth()) / 2), Math.Int(screen_h * 0.86), 20);
+  dots = "";
+  for (i = 0; i < bullets; i++) dots = dots + "●";
+  if (bullets > 0) {
+    d = Image.Text(dots, 0.39, 0.84, 1.0);
+    bullet_sprite.SetImage(d);
+    bullet_sprite.SetPosition(Math.Int((screen_w - d.GetWidth()) / 2), Math.Int(screen_h * 0.86) + 36, 20);
+  } else {
+    bullet_sprite.SetOpacity(0);
+  }
+}
+fun display_normal_callback() {
+  prompt_sprite.SetOpacity(0);
+  bullet_sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+# --- hlášení (jen to, co systém opravdu pošle, např. chyba při startu) ---------------------------
+message_sprite = Sprite();
+fun message_callback(text) {
+  m = Image.Text(text, 0.65, 0.72, 0.78);
+  message_sprite.SetImage(m);
+  message_sprite.SetPosition(Math.Int((screen_w - m.GetWidth()) / 2), Math.Int(screen_h * 0.94), 20);
+}
+Plymouth.SetMessageFunction(message_callback);

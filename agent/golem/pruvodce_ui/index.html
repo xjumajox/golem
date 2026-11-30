@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="golem-token" content="{{TOKEN}}">
+  <title>Průvodce Golem OS</title>
+  <link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<div class="app">
+  <aside class="nav" aria-label="Kroky průvodce">
+    <div class="znacka">
+      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="2.4"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M32 9 51 20 53 41 32 55 11 41 13 20Z M32 9 32 55 M13 20 53 41 M51 20 11 41 M32 32 13 20 M32 32 51 20 M32 32 11 41 M32 32 53 41"/></g></svg>
+      <span>GOLEM <b>OS</b></span>
+    </div>
+    <ol class="kroky" id="kroky"></ol>
+    <div class="nav-dole">
+      <button class="odkaz" id="preskocit">Přeskočit průvodce</button>
+    </div>
+  </aside>
+
+  <main id="obsah" tabindex="-1">
+    <!-- 0: vítej -->
+    <section class="krok hero" id="k0" aria-labelledby="h0">
+      <div class="hero-text">
+        <p class="oko">GOLEM OS · LOKÁLNÍ AI</p>
+        <h1 id="h0">Vítej v Golem OS</h1>
+        <p class="uvod">Golem je AI asistent, který je součástí tvého počítače. Všechno běží tady, u tebe: nic se neposílá na internet a nic se nestahuje bez tvého svolení.</p>
+        <p class="uvod mala">Průvodce ti za pár minut ukáže, jestli AI funguje, co všechno umí a jak si ji rozšířit.</p>
+        <div class="akce">
+          <button class="btn" data-dal>Začít</button>
+        </div>
+      </div>
+      <div class="hero-obraz"><img src="golem.jpg" alt="Golem – hliněný strážce s modře zářícím šémem na čele" width="840" height="707"></div>
+    </section>
+
+    <!-- 1: stav -->
+    <section class="krok" id="k1" aria-labelledby="h1" hidden>
+      <p class="oko">01 / STAV AI</p>
+      <h2 id="h1">Funguje AI?</h2>
+      <div class="banner" id="banner" role="status" aria-live="polite"></div>
+      <div class="panel">
+        <ul class="kontroly" id="kontroly"></ul>
+        <p class="drobne" id="hw"></p>
+      </div>
+      <div class="panel">
+        <label class="oko" for="otazka">Vyzkoušej ji</label>
+        <div class="radek">
+          <input id="otazka" type="text" value="Představ se jednou větou." maxlength="300" autocomplete="off">
+          <button class="btn" id="zeptat">Zeptat se Golema</button>
+        </div>
+        <div class="odpoved" id="odpoved" aria-live="polite" hidden></div>
+      </div>
+      <div class="akce"><button class="btn sec" data-zpet>Zpět</button><button class="btn" data-dal>Dál</button></div>
+    </section>
+
+    <!-- 2: nástroje a modely -->
+    <section class="krok" id="k2" aria-labelledby="h2" hidden>
+      <p class="oko">02 / AI NÁSTROJE</p>
+      <h2 id="h2">Co Golem umí a čím ho rozšířit</h2>
+      <h3 class="podnadpis">Co Golem umí</h3>
+      <div class="mrizka" id="nastroje"></div>
+      <h3 class="podnadpis">Jazykové modely</h3>
+      <p class="uvod mala">Model je „mozek“ Golema. Vestavěný funguje hned a bez internetu. Větší je chytřejší, ale potřebuje víc paměti a výkonu. Stáhnout ho můžeš kdykoli, vždy jen na tvoje kliknutí.</p>
+      <div class="banner mala" id="sit" hidden></div>
+      <div class="modely" id="modely"></div>
+      <h3 class="podnadpis">Hlas</h3>
+      <div class="modely" id="hlas"></div>
+      <div class="akce"><button class="btn sec" data-zpet>Zpět</button><button class="btn" data-dal>Dál</button></div>
+    </section>
+
+    <!-- 3: ovládání a zařízení -->
+    <section class="krok" id="k3" aria-labelledby="h3" hidden>
+      <p class="oko">03 / OVLÁDÁNÍ</p>
+      <h2 id="h3">Jak s Golemem mluvit a co k němu připojit</h2>
+      <div class="mrizka dva">
+        <div class="panel">
+          <h3>Piš mu</h3>
+          <p>Otevři <b>Golem</b> v panelu dole nebo v nabídce aplikací a napiš, co potřebuješ. Třeba „Kolik mám volného místa?“ nebo „Nainstaluj program na úpravu fotek“.</p>
+          <button class="btn sec" id="spustit">Spustit Golema teď</button>
+        </div>
+        <div class="panel">
+          <h3>Mluv na něj</h3>
+          <p>Řekni nahlas <b>„Golem“</b> a potom svůj pokyn. Mikrofon se poslouchá jen lokálně a jen na toto jediné slovo. Vypnout to jde příkazem <code>golem --naslouchani ne</code>.</p>
+          <p class="drobne" id="mik"></p>
+        </div>
+        <div class="panel">
+          <h3>Bezdrátová klávesnice a myš</h3>
+          <p>Bluetooth klávesnici, myš nebo sluchátka spáruješ v nastavení. U zařízení Apple je nejdřív odeber v macOS (Zapomenout zařízení), jinak se připojují zpátky k Macu.</p>
+          <button class="btn sec" data-kam="bluetooth">Otevřít nastavení Bluetooth</button>
+          <p class="drobne" id="bt"></p>
+        </div>
+        <div class="panel">
+          <h3>Zvuk, Wi-Fi, obrazovka</h3>
+          <p>Mikrofon a reproduktory, připojení k síti nebo velikost písma najdeš v nastavení.</p>
+          <div class="radek">
+            <button class="btn sec" data-kam="zvuk">Zvuk</button>
+            <button class="btn sec" data-kam="sit">Wi-Fi a síť</button>
+            <button class="btn sec" data-kam="obrazovka">Obrazovka</button>
+          </div>
+        </div>
+      </div>
+      <div class="akce"><button class="btn sec" data-zpet>Zpět</button><button class="btn" data-dal>Dál</button></div>
+    </section>
+
+    <!-- 4: bezpečnost -->
+    <section class="krok" id="k4" aria-labelledby="h4" hidden>
+      <p class="oko">04 / BEZPEČNOST A SOUKROMÍ</p>
+      <h2 id="h4">Co se děje s tvými daty</h2>
+      <ul class="fakta" id="fakta"></ul>
+      <div class="akce"><button class="btn sec" data-zpet>Zpět</button><button class="btn" data-dal>Dál</button></div>
+    </section>
+
+    <!-- 5: hotovo -->
+    <section class="krok hero" id="k5" aria-labelledby="h5" hidden>
+      <div class="hero-text">
+        <p class="oko">HOTOVO</p>
+        <h2 id="h5">Můžeš začít</h2>
+        <p class="uvod">Golema najdeš v panelu dole. Tenhle průvodce se ti kdykoli otevře znovu z nabídky aplikací jako <b>Průvodce Golem OS</b>.</p>
+        <div class="akce">
+          <button class="btn" id="spustit2">Spustit Golema</button>
+          <button class="btn sec" id="zavrit">Zavřít průvodce</button>
+        </div>
+      </div>
+      <div class="hero-obraz"><img src="golem.jpg" alt="" width="840" height="707"></div>
+    </section>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

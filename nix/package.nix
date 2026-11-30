@@ -5,7 +5,7 @@ let
 in
 python3Packages.buildPythonApplication {
   pname = "golem";
-  version = "0.2.0";
+  version = "0.3.0";
   pyproject = true;
 
   src = lib.cleanSourceWith {
@@ -24,7 +24,7 @@ python3Packages.buildPythonApplication {
     runHook postCheck
   '';
 
-  pythonImportsCheck = [ "golem.cli" "golem.daemon" "golem.helper" "golem.wake" "golem.hardware" "golem.firstboot" ];
+  pythonImportsCheck = [ "golem.pruvodce" "golem.katalog" "golem.cli" "golem.daemon" "golem.helper" "golem.wake" "golem.hardware" "golem.firstboot" ];
 
   meta = {
     description = "Golem – lokální AI agent, který ovládá počítač a mluví česky";
