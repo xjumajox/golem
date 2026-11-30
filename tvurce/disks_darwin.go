@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 )
 
 // isTranslated: běží aplikace přes Rosettu na Macu s Apple Silicon?
@@ -25,7 +26,11 @@ func isTranslated() bool {
 func info(dev string) (map[string]any, error) {
 	out, err := exec.Command("diskutil", "info", "-plist", dev).Output()
 	if err != nil {
-		return nil, fmt.Errorf("diskutil info %s: %v", dev, err)
+		msg := err.Error()
+		if ee, ok := err.(*exec.ExitError); ok && len(bytes.TrimSpace(ee.Stderr)) > 0 {
+			msg += ": " + string(bytes.TrimSpace(ee.Stderr))
+		}
+		return nil, fmt.Errorf("diskutil info %s: %s", dev, msg)
 	}
 	v, err := parsePlist(bytes.NewReader(out))
 	if err != nil {
@@ -253,9 +258,20 @@ func copyMacFirmware(d *Disk, log func(string)) error {
 		return nil
 	}
 	esp := d.ID + "s1"
-	run("diskutil", "mount", esp)
-	m, err := info(esp)
+	// Po zavření disku macOS teprve načítá nové oddíly, trvá to i několik vteřin.
+	var m map[string]any
+	var err error
+	for i := 0; i < 60; i++ {
+		if m, err = info(esp); err == nil {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
 	if err != nil {
+		return fmt.Errorf("macOS po zápisu nenačetl EFI oddíl nového disku: %v", err)
+	}
+	run("diskutil", "mount", esp)
+	if m, err = info(esp); err != nil {
 		return err
 	}
 	mp := plistString(m, "MountPoint")

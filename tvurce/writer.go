@@ -269,6 +269,8 @@ func writeImage(j *Job, pw *progressWriter) error {
 		pw.set(Progress{Phase: "kontrola", Message: "Kontroluji zápis", Done: read, Total: off}, false)
 	}
 	g.Close()
+	// Disk musí být zavřený všude, jinak systém nenačte nové oddíly (a firmware by nebylo kam zkopírovat).
+	releaseDisk()
 	if !bytes.Equal(check.Sum(nil), writtenHash.Sum(nil)) {
 		return errors.New("data na disku nesouhlasí se zapsanými – disk může být vadný nebo se odpojil")
 	}
@@ -278,6 +280,7 @@ func writeImage(j *Job, pw *progressWriter) error {
 	if j.MacFirmware && macFirmwareAvailable() {
 		pw.set(Progress{Phase: "firmware", Message: "Kopíruji firmware pro Wi-Fi z macOS"}, true)
 		if err := copyMacFirmware(d, func(string) {}); err != nil {
+			ejectDisk(d)
 			return fmt.Errorf("disk je hotový, ale firmware pro Wi-Fi se nepodařilo zkopírovat: %v", err)
 		}
 	}
