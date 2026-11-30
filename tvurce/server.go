@@ -39,6 +39,13 @@ type server struct {
 	speed       float64
 	cancel      context.CancelFunc
 	lastSeen    time.Time
+	onBusy      func(bool) // v režimu -okno hlásí oknu aplikace, že začal/skončil zápis
+}
+
+func (s *server) notifyBusy(b bool) {
+	if s.onBusy != nil {
+		s.onBusy(b)
+	}
 }
 
 type createReq struct {
@@ -265,6 +272,7 @@ func (s *server) handleCreate(w http.ResponseWriter, r *http.Request) {
 	s.busy, s.cancel, s.speed = true, cancel, 0
 	s.st = Progress{Phase: "stahovani", Message: "Stahuji Golem OS"}
 	s.mu.Unlock()
+	s.notifyBusy(true)
 	go s.work(ctx, m, d, &req)
 	writeJSON(w, 202, map[string]bool{"ok": true})
 }
@@ -274,6 +282,7 @@ func (s *server) work(ctx context.Context, m *Manifest, d *Disk, req *createReq)
 		s.mu.Lock()
 		s.busy, s.cancel = false, nil
 		s.mu.Unlock()
+		s.notifyBusy(false)
 	}()
 	failWith := func(err error) {
 		msg := err.Error()

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -39,6 +40,7 @@ func main() {
 	port := flag.Int("port", 0, "port lokální stránky (0 = libovolný volný)")
 	noBrowser := flag.Bool("bez-prohlizece", false, "neotevírat prohlížeč automaticky")
 	idle := flag.Duration("necinnost", 5*time.Minute, "po jak dlouhé době bez okna prohlížeče se aplikace sama ukončí")
+	embedded := flag.Bool("okno", false, "režim vloženého okna aplikace: neotevírá prohlížeč, adresu a stav zápisu píše na standardní výstup a skončí, když se zavře standardní vstup")
 	flag.Parse()
 
 	srv := newServer(*manifestURL)
@@ -48,17 +50,37 @@ func main() {
 		os.Exit(1)
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", ln.Addr().(*net.TCPAddr).Port)
-	fmt.Println("Golem Tvůrce běží na", url)
-	fmt.Println("Ukončíš ho tlačítkem v okně nebo zavřením tohoto okna. Když zavřeš jen okno prohlížeče, ukončí se sám asi za", *idle)
-	if !*noBrowser {
-		go func() { time.Sleep(300 * time.Millisecond); openBrowser(url) }()
+	if *embedded {
+		// Okno aplikace (na macOS nativní obálka s WKWebView) si adresu a stav přečte odsud
+		// a řídí život enginu: zavře-li se vstup (okno skončilo, i násilně), končíme taky.
+		srv.onBusy = func(b bool) {
+			v := 0
+			if b {
+				v = 1
+			}
+			fmt.Printf("GOLEM_BUSY %d\n", v)
+		}
+		fmt.Printf("GOLEM_URL %s\n", url)
+		go exitWhenStdinCloses()
+	} else {
+		fmt.Println("Golem Tvůrce běží na", url)
+		fmt.Println("Ukončíš ho tlačítkem v okně nebo zavřením tohoto okna. Když zavřeš jen okno prohlížeče, ukončí se sám asi za", *idle)
+		if !*noBrowser {
+			go func() { time.Sleep(300 * time.Millisecond); openBrowser(url) }()
+		}
+		go srv.idleExit(*idle)
 	}
-	go srv.idleExit(*idle)
 	httpSrv := &http.Server{Handler: srv.routes(), ReadHeaderTimeout: 10 * time.Second}
 	if err := httpSrv.Serve(ln); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+// exitWhenStdinCloses ukončí aplikaci, až rodič (okno aplikace) zavře standardní vstup nebo skončí.
+func exitWhenStdinCloses() {
+	io.Copy(io.Discard, os.Stdin)
+	os.Exit(0)
 }
 
 func envOr(k, def string) string {

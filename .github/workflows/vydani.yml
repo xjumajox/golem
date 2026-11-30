@@ -4,7 +4,9 @@
 # Dva režimy:
 #   • běžný (prevzit_beh prázdné): sestaví všechno od nuly (trvá hodiny), volitelně nahraje;
 #   • jen nahrání (prevzit_beh = ID dřívějšího běhu): nic se nesestavuje, vezme se hotový
-#     artefakt golem-web z toho běhu, zkontroluje se podle manifestu a nahraje se na server.
+#     artefakt golem-web z toho běhu, zkontroluje se podle manifestu a nahraje se na server;
+#   • jen aplikace pro macOS (jen_mac): na macOS runneru sestaví nativní okno aplikace s enginem
+#     a uloží ho jako artefakt golem-tvurce-macos. Linux se nesestavuje, nic se nenahrává.
 name: Vydání Golem OS
 
 on:
@@ -18,6 +20,10 @@ on:
         description: "JEN NAHRÁNÍ BEZ SESTAVOVÁNÍ: ID dřívějšího běhu s artefaktem golem-web (číslo na konci adresy běhu). Nahrává se vždy. Nechte prázdné pro běžné sestavení."
         type: string
         default: ""
+      jen_mac:
+        description: "JEN APLIKACE PRO macOS: sestaví nativní Golem Tvůrce na macOS a uloží ho jako artefakt golem-tvurce-macos. Linux se nesestavuje, nic se nenahrává na server."
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
@@ -26,7 +32,31 @@ permissions:
   actions: read # stažení artefaktu z dřívějšího běhu
 
 jobs:
+  mac-aplikace:
+    if: ${{ inputs.jen_mac }}
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Sestavit aplikaci pro macOS (okno Swift + engine Go, kontrola spuštěním)
+        env:
+          GOLEM_SELFTEST: "1"
+        run: tvurce/build-mac.sh "$PWD/dist-mac"
+
+      - name: Uložit jako artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: golem-tvurce-macos
+          path: dist-mac/GolemTvurce-macOS.zip
+          retention-days: 14
+
   vydani:
+    if: ${{ !inputs.jen_mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
