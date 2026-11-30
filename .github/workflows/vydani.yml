@@ -11,7 +11,9 @@
 #   • jen aplikace pro macOS (jen_mac) / jen pro Windows (jen_win): sestaví a zkontroluje jednu
 #     aplikaci a uloží ji jako artefakt (golem-tvurce-macos, golem-tvurce-windows). Nic dalšího.
 # Na server se nahrává jen s volbou „nahrat“ (u prevzit_beh taky). Bez ní se vydání jen připraví
-# a uloží jako artefakt golem-web, takže se dá zkontrolovat před nahráním.
+# a uloží jako artefakt golem-web, takže se dá zkontrolovat před nahráním. Při nahrávání se části
+# obrazu, které se na serveru nezměnily (stejný SHA-256 v manifest.json), přeskočí; volba
+# „nahrat_vse“ pošle všechno.
 name: Vydání Golem OS
 
 on:
@@ -19,6 +21,10 @@ on:
     inputs:
       nahrat:
         description: "Nahrát na server (potřebuje tajemství FTP_SERVER, FTP_USER, FTP_PASS). Bez zaškrtnutí se vydání jen připraví a uloží jako artefakt."
+        type: boolean
+        default: false
+      nahrat_vse:
+        description: "Při nahrávání poslat na server i části obrazu, které se nezměnily (jinak se přeskočí ty, které mají na serveru stejný SHA-256). Zapni, když máš podezření na poškozený soubor na serveru."
         type: boolean
         default: false
       prevzit_beh:
@@ -258,12 +264,13 @@ jobs:
         run: |
           sudo apt-get install -y lftp
           # FTP účet míří přímo do bein.cz/golem/, takže cíl je kořen účtu ("."), ne složka /golem.
-          # Mazání (--delete) jen ve složkách obraz a stahnout, které patří vydání; ostatní soubory
-          # v kořeni (např. .htaccess) se nikdy nemažou. --no-perms: hosting CHMOD nedovoluje.
-          # manifest.json až nakonec.
-          cmd="set ssl:verify-certificate yes"
-          cmd="$cmd; mirror -R --no-perms --verbose --exclude manifest.json -x '^obraz/' -x '^stahnout/' dist/golem ."
-          cmd="$cmd; mirror -R --no-perms --verbose --delete dist/golem/obraz obraz"
-          cmd="$cmd; mirror -R --no-perms --verbose --delete dist/golem/stahnout stahnout"
-          cmd="$cmd; put -O . dist/golem/manifest.json; bye"
-          lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "$cmd"
+          # Velké části obrazu se nahrávají jen když se změnily: porovná se manifest.json na serveru
+          # (SHA-256 každé části) s novým (scripts/lftp-prikazy.py). Mazání je jen ve složkách obraz
+          # a stahnout, které patří vydání; ostatní soubory v kořeni (např. .htaccess) se nikdy
+          # nemažou. --no-perms: hosting CHMOD nedovoluje. manifest.json až po všech souborech.
+          rm -f zive-manifest.json
+          lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" \
+            -e "set ssl:verify-certificate yes; get manifest.json -o zive-manifest.json; bye" || true
+          python3 scripts/lftp-prikazy.py dist/golem/manifest.json zive-manifest.json \
+            ${{ inputs.nahrat_vse && '--vse' || '' }} > prikazy.lftp
+          lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -f prikazy.lftp

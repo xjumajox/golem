@@ -44,10 +44,12 @@ tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0
   vendor/                    go-webview2, go-winloader, x/sys (sestavení i Nix bez sítě)
 web/                         web pro bein.cz/golem (Literata, paleta mlha/kámen/hlína/šém/plamen)
 scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částech, manifest, aplikace, web)
+scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné části obrazu (SHA-256 z manifestu na serveru)
 .github/workflows/vydani.yml vydání na GitHub Actions: úlohy mac-aplikace (macOS) a win-aplikace (Windows) staví a zkouší
                              aplikace, úloha vydani (Linux, KVM) sestaví obraz a složí vydání; FTP jen s volbou `nahrat`
                              (tajemství FTP_SERVER/FTP_USER/FTP_PASS; účet míří přímo do bein.cz/golem/, nahrává se do
-                             jeho kořene); `prevzit_beh` = obraz z dřívějšího běhu bez sestavování
+                             jeho kořene; části obrazu se stejným SHA-256 jako na serveru se nenahrávají, `nahrat_vse` to vypne);
+                             `prevzit_beh` = obraz z dřívějšího běhu bez sestavování
 ```
 
 ## Důležité invarianty (nerozbít)
@@ -103,7 +105,8 @@ konfigurace (ISO, přenosný obraz včetně mac-t2, příklady CPU/NVIDIA/AMD) s
 při dalších vydáních bere z artefaktu přes `prevzit_beh`, nesestavuje se znovu), Golem Tvůrce 0.2.0
 pro Windows (okno WebView2), macOS (nativní okno, Intel od 10.15 i Apple Silicon) a Linux (prohlížeč)
 a aktualizovaný web. Nahrávání ze `stahnout/` maže soubory, které nejsou ve vydání (při tomto vydání
-se smazal cizí `GolemTvurce-macOSold.zip`).
+se smazal cizí `GolemTvurce-macOSold.zip`). Potom vydána jen oprava zápisu na macOS (authopen, viz níže;
+`prevzit_beh` + `nahrat`, obraz se znovu nesestavoval).
 
 **Neověřeno – první úkoly:**
 1. ~~Spustit workflow „Vydání Golem OS“ a opravit chyby sestavení~~ – hotovo, sestavení obrazu (včetně
