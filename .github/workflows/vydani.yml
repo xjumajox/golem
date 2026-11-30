@@ -273,4 +273,4 @@ jobs:
             -e "set ssl:verify-certificate yes; get manifest.json -o zive-manifest.json; bye" || true
           python3 scripts/lftp-prikazy.py dist/golem/manifest.json zive-manifest.json \
             ${{ inputs.nahrat_vse && '--vse' || '' }} > prikazy.lftp
-          lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -f prikazy.lftp
+          lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "source prikazy.lftp"

@@ -52,6 +52,7 @@ def main():
           f"{len(beze_zmeny)} beze změny na serveru ({mb(beze_zmeny):.0f} MB).", file=sys.stderr)
 
     print("set ssl:verify-certificate yes")
+    print("set cmd:fail-exit yes")  # při první chybě skončit, ať manifest nejde na server po neúplném nahrání
     # Web a ostatní soubory v kořeni (složky s vlastním mirror jsou níže, manifest úplně nakonec).
     print(f"mirror -R --no-perms --verbose --exclude manifest.json -x '^obraz/' -x '^stahnout/' {dist} .")
     # Změněné části obrazu se nahrají vždy (put přepíše soubor bez ohledu na časy).
