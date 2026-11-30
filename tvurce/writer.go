@@ -212,7 +212,7 @@ func writeImage(j *Job, pw *progressWriter) error {
 			off += int64(len(chunk))
 			sinceSync += int64(len(chunk))
 			if sinceSync >= syncEvery {
-				f.Sync()
+				syncDisk(f)
 				sinceSync = 0
 			}
 			pw.set(Progress{Phase: "zapis", Message: "Zapisuji na disk", Done: off, Total: j.RawSize}, false)
@@ -234,7 +234,7 @@ func writeImage(j *Job, pw *progressWriter) error {
 		tail := (d.Size - (1 << 20)) &^ (blockSize - 1)
 		f.WriteAt(make([]byte, d.Size-tail), tail)
 	}
-	if err := f.Sync(); err != nil {
+	if err := syncDisk(f); err != nil {
 		f.Close()
 		return fmt.Errorf("dokončení zápisu selhalo: %v", err)
 	}
@@ -281,6 +281,7 @@ func writeImage(j *Job, pw *progressWriter) error {
 			return fmt.Errorf("disk je hotový, ale firmware pro Wi-Fi se nepodařilo zkopírovat: %v", err)
 		}
 	}
+	ejectDisk(d)
 	return nil
 }
 

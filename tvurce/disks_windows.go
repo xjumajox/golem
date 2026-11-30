@@ -105,4 +105,8 @@ func copyMacFirmware(d *Disk, log func(string)) error { return nil }
 
 func releaseDisk() {}
 
+func syncDisk(f *os.File) error { return f.Sync() }
+
+func ejectDisk(d *Disk) {}
+
 func macFirmwareAvailable() bool { return false }

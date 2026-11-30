@@ -197,6 +197,28 @@ func openDiskRead(d *Disk) (*os.File, error) {
 	return openRaw(d.Path, os.O_RDONLY)
 }
 
+// syncDisk vyprázdní zápisovou vyrovnávací paměť disku. Surové zařízení /dev/rdiskN ale
+// F_FULLFSYNC (kterým Go na macOS Sync dělá) nezná a vrací ENOTTY („inappropriate ioctl for
+// device“). Surový zápis je beze vyrovnávací paměti systému, takže to není chyba. Zbytek
+// paměti disku se vyprázdní odpojením (ejectDisk).
+func syncDisk(f *os.File) error {
+	err := f.Sync()
+	if errors.Is(err, syscall.ENOTTY) || errors.Is(err, syscall.ENOTSUP) || errors.Is(err, syscall.EINVAL) {
+		return nil
+	}
+	return err
+}
+
+// ejectDisk odpojí hotový disk, ať ho uživatel může rovnou vytáhnout a macOS si nestěžuje.
+// Selhání nevadí, zápis je v tu chvíli hotový a zkontrolovaný.
+func ejectDisk(d *Disk) {
+	if isTest(d) {
+		return
+	}
+	run("diskutil", "unmountDisk", "/dev/"+d.ID)
+	run("diskutil", "eject", "/dev/"+d.ID)
+}
+
 // releaseDisk zavře popisovač disku, který si zapisovač nechal na kontrolní čtení.
 func releaseDisk() {
 	rwMu.Lock()

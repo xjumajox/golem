@@ -122,8 +122,9 @@ se smazal cizí `GolemTvurce-macOSold.zip`). Potom vydána jen oprava zápisu na
    aplikace nevztahuje. Proto macOS zapisuje **přímo v procesu aplikace jako uživatel** a disk
    otevírá přes `/usr/libexec/authopen` (jako Raspberry Pi Imager; `openRaw` v `disks_darwin.go`,
    předání popisovače v `fdpass_unix.go`, zápisový popisovač se dupem využije i na kontrolní čtení,
-   ať se heslo nezadává podruhé). Testováno jen s napodobeninou authopen na Linuxu.
-   **Neověřeno na Macu.** Když ani to nepomůže: stabilní podpis aplikace (Developer ID), případně
+   ať se heslo nezadává podruhé). Na Catalině zápis přes authopen prošel až na konec; `Sync` na
+   `/dev/rdiskN` ale vrací ENOTTY (Go používá F_FULLFSYNC), proto `syncDisk` na macOS ENOTTY ignoruje
+   a po zápisu se disk odpojí (`ejectDisk`). Kontrola čtením zpět a start z SSD **neověřeny na Macu.** Když ani to nepomůže: stabilní podpis aplikace (Developer ID), případně
    zapisovač přes Terminál (`sudo golem-tvurce zapis -uloha …`).
    Nativní okno macOS (`tvurce/mac`): v CI na macOS runneru prošlo `--self-test` (okno načte stránku
    enginu, ping 200, ad-hoc podpis platný). **Na skutečné Catalině 10.15 neověřeno.** Zbývá: zařadit
