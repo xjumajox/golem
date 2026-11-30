@@ -9,7 +9,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$out"
 export CGO_ENABLED=0 GOFLAGS=-trimpath
-ld="-s -w"
+ld="-s -w $(tools/sestaveni.sh)"
 
 echo "Golem Tvůrce $verze"
 go build -o "$tmp/balic" ./tools/balic

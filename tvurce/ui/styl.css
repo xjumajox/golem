@@ -72,6 +72,7 @@ h1 {
 p { margin: 0 0 1rem; max-width: 36em; }
 .vedlejsi { color: var(--hlina); }
 .mala { font-size: 0.95rem; }
+.patka { margin: 3rem 0 0; font-size: 0.8rem; color: var(--hlina); }
 
 /* --- seznam disků --- */
 .disky { list-style: none; padding: 0; margin: 2rem 0 1rem; border-top: 1px solid var(--hlina-svetla); }

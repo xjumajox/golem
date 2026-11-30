@@ -154,6 +154,7 @@ func (s *server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	resp := map[string]any{
 		"verze_aplikace":   appVersion,
+		"sestaveni":        map[string]string{"commit": buildCommit, "cas": buildTime},
 		"system":           runtime.GOOS,
 		"mac_firmware":     macFirmwareAvailable(),
 		"chyba_manifestu":  s.manifestErr,

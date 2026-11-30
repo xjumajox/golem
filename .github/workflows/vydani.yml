@@ -92,7 +92,11 @@ jobs:
           CGO_ENABLED: "0"
         run: |
           mkdir -p ../dist-win
-          go build -trimpath -ldflags "-s -w -H windowsgui" -o ../dist-win/GolemTvurce-Windows.exe .
+          # Číslo sestavení do okna (viz tvurce/version.go); skript tools/sestaveni.sh tu nejde použít,
+          # protože Windows může rozbít konce řádků.
+          commit=$(git rev-parse --short=7 HEAD)
+          cas=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          go build -trimpath -ldflags "-s -w -H windowsgui -X main.buildCommit=$commit -X main.buildTime=$cas" -o ../dist-win/GolemTvurce-Windows.exe .
           ls -l ../dist-win
 
       - name: Zkontrolovat vlastnosti souboru (ikona a verze)

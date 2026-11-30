@@ -31,7 +31,7 @@ func main() {
 			fmt.Println(string(out))
 			return
 		case "verze", "-verze", "--version":
-			fmt.Println("Golem Tvůrce", appVersion)
+			fmt.Println("Golem Tvůrce", appVersion, "(sestavení "+buildCommit+" "+buildTime+")")
 			return
 		}
 	}

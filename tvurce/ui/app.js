@@ -33,6 +33,18 @@ const gb = (n) => (n >= 1e12 ? (n / 1e12).toFixed(1).replace(".", ",") + " TB"
 const gbExact = (n) => (n / 1e9).toFixed(1).replace(".", ",") + " GB";
 
 // --- načtení ---------------------------------------------------------------
+// Patička: verze a číslo sestavení s datem, ať je vidět, jakou verzi aplikace uživatel opravdu spustil.
+function showBuild(st) {
+  const b = st.sestaveni || {};
+  const parts = ["Golem Tvůrce " + st.verze_aplikace];
+  if (b.commit) parts.push("sestavení " + b.commit);
+  const d = b.cas ? new Date(b.cas) : null;
+  if (d && !isNaN(d) && d.getFullYear() >= 2020) {
+    parts.push(d.toLocaleString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }));
+  }
+  $("patka").textContent = parts.join(" · ");
+}
+
 async function load() {
   show("s-nacitani");
   $("nacitani-akce").hidden = true;
@@ -40,6 +52,7 @@ async function load() {
     try {
       const st = await api("/api/stav");
       state.status = st;
+      showBuild(st);
       if (st.pracuji) { show("s-prubeh"); startPolling(); return; }
       if (st.manifest) { await toDisks(); return; }
       if (st.chyba_manifestu) {

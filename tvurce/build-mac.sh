@@ -18,7 +18,7 @@ verze=$(sed -n 's/^const appVersion = "\(.*\)"/\1/p' version.go)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export CGO_ENABLED=0 GOFLAGS=-trimpath
-ld="-s -w"
+ld="-s -w $(tools/sestaveni.sh)"
 go_intel=${GO_INTEL_MAC:-go1.22.12}
 
 echo "Golem Tvůrce $verze pro macOS"

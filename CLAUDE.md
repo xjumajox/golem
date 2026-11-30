@@ -38,6 +38,7 @@ tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0
                              (ikona-original.png → tools/ikona.py → ikona.png); spouští engine `-okno`
   build-mac.sh               sestaví .app (okno + engine, universal, ad-hoc podpis, --self-test), jen na macOS
   tools/minos.py             hlídá minimální verzi macOS v binárkách (Intel ≤ 10.15)
+  tools/sestaveni.sh         přepínače -ldflags s commitem a časem sestavení (patička okna, `golem-tvurce verze`)
   window_windows.go          okno pro Windows (Edge WebView2 přes go-webview2), stejný proces jako engine
   rsrc_windows_amd64.syso    ikona, manifest (DPI, asInvoker) a verze v .exe; generuje tools/winres.sh
   tools/winres/, win/        vlastní generátor prostředků (jen stdlib) a ikona win/ikona.ico
