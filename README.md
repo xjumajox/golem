@@ -60,7 +60,7 @@ a zároveň se ukáže oznámení na ploše.
 
 ```
 bein.cz/golem/
-├── index.html, web.css, web.js, fonty/   web (stránka ke stažení a návod)
+├── index.html, web.css, web.js, fonty/, obr/, demo/, styleguide.html   web (Web Design 1.0: stažení, návod)
 ├── manifest.json                          popis aktuální verze (verze, velikost, SHA-256 částí)
 ├── stahnout/
 │   ├── GolemTvurce-Windows.exe            ~7 MB

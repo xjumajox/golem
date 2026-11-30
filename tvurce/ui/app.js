@@ -22,7 +22,7 @@ async function api(path, body) {
 
 function show(id) {
   for (const s of SCREENS) $(s).hidden = s !== id;
-  $("krok").textContent = STEPS[id] ? `Krok ${STEPS[id]} ze 3` : "";
+  $("krok").textContent = STEPS[id] ? `Krok ${STEPS[id]} / 3` : "";
   const h = $(id).querySelector("h1");
   if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   window.scrollTo(0, 0);
@@ -116,7 +116,12 @@ async function refreshDisks() {
     const input = li.querySelector("input");
     input.disabled = !!reason;
     input.checked = state.disk && state.disk.id === d.id && !reason;
-    input.onchange = () => { state.disk = d; $("disk-dal").disabled = false; };
+    li.classList.toggle("vybrany", input.checked);
+    input.onchange = () => {
+      state.disk = d;
+      $("disk-dal").disabled = false;
+      for (const x of list.children) x.classList.toggle("vybrany", x === li);
+    };
     list.appendChild(li);
   }
   if (!shown.some((d) => state.disk && d.id === state.disk.id)) {

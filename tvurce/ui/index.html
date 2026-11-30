@@ -9,14 +9,21 @@
   <link rel="stylesheet" href="styl.css">
 </head>
 <body>
-<main class="ramec">
-  <header class="hlava">
-    <div class="znacka">Golem <span>Tvůrce</span></div>
+<header class="horni">
+  <div class="horni-v">
+    <div class="znacka">
+      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="2.4"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M32 9 51 20 53 41 32 55 11 41 13 20Z M32 9 32 55 M13 20 53 41 M51 20 11 41 M32 32 13 20 M32 32 51 20 M32 32 11 41 M32 32 53 41"/></g></svg>
+      <span>GOLEM <b>OS</b></span>
+      <span class="nastroj">Tvůrce</span>
+    </div>
     <div class="krok" id="krok" aria-live="polite"></div>
-  </header>
+  </div>
+</header>
+<main class="ramec">
 
   <!-- Načítání / chyba manifestu -->
   <section id="s-nacitani">
+    <p class="oko">GOLEM TVŮRCE</p>
     <h1>Připravuji se…</h1>
     <p class="vedlejsi" id="nacitani-text">Zjišťuji nejnovější verzi Golem OS.</p>
     <div class="akce" id="nacitani-akce" hidden>
@@ -26,6 +33,7 @@
 
   <!-- 1: disk -->
   <section id="s-disk" hidden>
+    <p class="oko">01 / DISK</p>
     <h1>Na který disk mám Golem OS zapsat?</h1>
     <p>Připoj externí SSD. Golem OS na něm poběží na jakémkoli počítači s procesorem Intel nebo AMD a na Macu s procesorem Intel.</p>
     <p class="vedlejsi mala" id="info-verze"></p>
@@ -40,6 +48,7 @@
 
   <!-- 2: účet -->
   <section id="s-ucet" hidden>
+    <p class="oko">02 / ÚČET</p>
     <h1>Kdo bude Golem používat?</h1>
     <p>Takhle se budeš na disku přihlašovat. Heslo zůstane jen na tomto počítači a na disku – na disk se uloží jen jeho otisk.</p>
     <form id="ucet-form" novalidate>
@@ -80,6 +89,7 @@
 
   <!-- 3: potvrzení -->
   <section id="s-potvrzeni" hidden>
+    <p class="oko">03 / KONTROLA</p>
     <h1>Zkontroluj to prosím</h1>
     <dl class="shrnuti">
       <dt>Disk</dt><dd id="p-disk"></dd>
@@ -88,7 +98,7 @@
       <dt>Golem OS</dt><dd id="p-verze"></dd>
       <dt>Stáhne se</dt><dd id="p-stahne"></dd>
     </dl>
-    <div class="varovani">
+    <div class="varovani" role="note">
       <p><strong>Všechno, co je teď na disku <span id="p-disk2"></span>, se smaže.</strong> Fotky, dokumenty i jiné systémy. Vrátit to nejde.</p>
     </div>
     <label class="zaskrtavatko"><input type="checkbox" id="rozumim"> Rozumím a data na tomto disku nepotřebuji.</label>
@@ -101,6 +111,7 @@
 
   <!-- 4: průběh -->
   <section id="s-prubeh" hidden>
+    <p class="oko">ZÁPIS</p>
     <h1 id="prubeh-nadpis">Vytvářím Golem OS</h1>
     <p class="vedlejsi">Disk neodpojuj a počítač neuspávej. Stahování můžeš přerušit, zápis už ne.</p>
     <ol class="faze" id="faze"></ol>
@@ -111,17 +122,18 @@
 
   <!-- hotovo -->
   <section id="s-hotovo" hidden>
+    <p class="oko">HOTOVO</p>
     <img class="hrdina" src="golem.jpg" alt="" width="840" height="707">
     <h1>Golem OS je na disku</h1>
     <p class="upozorneni" id="hotovo-upozorneni" hidden></p>
     <p>Disk můžeš odpojit. Při prvním startu se Golem během chvilky nastaví. AI (jazykový model, hlas i poslech) je součástí disku, takže funguje hned a bez internetu. Chytřejší model si pak v průvodci stáhneš jediným kliknutím.</p>
-    <h2 class="znacka">Spuštění na PC</h2>
+    <h2 class="oko">Spuštění na PC</h2>
     <ol class="navod">
       <li>Připoj disk a zapni nebo restartuj počítač.</li>
       <li>Hned po zapnutí opakovaně mačkej klávesu nabídky spouštění – podle výrobce <kbd>F12</kbd>, <kbd>F11</kbd>, <kbd>F8</kbd> nebo <kbd>Esc</kbd>.</li>
       <li>Vyber disk se jménem SSD (často s označením UEFI).</li>
     </ol>
-    <h2 class="znacka">Spuštění na Macu s procesorem Intel</h2>
+    <h2 class="oko">Spuštění na Macu s procesorem Intel</h2>
     <ol class="navod">
       <li>Připoj disk přímo do portu Macu (ne přes rozbočovač), vypni Mac a zapni ho se stisknutou klávesou <kbd>⌥ Option</kbd>. Drž ji, dokud se neobjeví nabídka. Disk se tam někdy ukáže až po několika vteřinách.</li>
       <li>Vyber ikonu <em>EFI Boot</em>.</li>
@@ -146,6 +158,7 @@
 
   <!-- chyba -->
   <section id="s-chyba" hidden>
+    <p class="oko">CHYBA</p>
     <h1>Tohle se nepovedlo</h1>
     <p id="chyba-zprava"></p>
     <div class="akce">

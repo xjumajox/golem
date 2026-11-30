@@ -49,7 +49,9 @@ tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0
   rsrc_windows_amd64.syso    ikona, manifest (DPI, asInvoker) a verze v .exe; generuje tools/winres.sh
   tools/winres/, win/        vlastní generátor prostředků (jen stdlib) a ikona win/ikona.ico
   vendor/                    go-webview2, go-winloader, x/sys (sestavení i Nix bez sítě)
-web/                         web pro bein.cz/golem (Literata, paleta mlha/kámen/hlína/šém/plamen)
+web/                         web pro bein.cz/golem podle „GOLEM OS Web Design 1.0“ (stejné tokeny a komponenty jako Tvůrce a průvodce):
+                             index.html + web.css + web.js, fonty/ (OFL, místní), obr/ (hero, mockupy, ikony, skutečné snímky
+                             průvodce a Tvůrce), demo/komora.html (simulace Komory z designu), styleguide.html
 scripts/pripravit-motiv.py    z grafického manuálu (GOLEM_OS_Handoff) vyrobí nix/motiv/ (zmenšené podklady, snímky animace)
 scripts/modely-kandidati.txt, soubory-kandidati.txt  seznamy pro úlohu jen_nix (zjištění otisků modelů)
 scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částech, manifest, aplikace, web)
@@ -83,6 +85,11 @@ scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné část
   `services.journald.settings.Journal` místo `extraConfig`.
 - Pevná UUID: kořen `6f1e3a2c-0d5b-4c7e-9a41-60e14c0b5e11`, ESP partuuid
   `1c06f03b-704e-4657-b9cd-681a087a2fdc` (výchozí hodnota z make-disk-image).
+- **Web (`web/`)**: obrazovky v záložkách jsou buď skutečné (průvodce, Tvůrce: `data-kind="skutecne"`), nebo mockupy z designu
+  (Komora, Modely, Aktualizace, Citadela), které **musí zůstat označené „návrh“ / „simulace“**: Komora v systému zatím není.
+  Texty tykají. `index.html` má CSP v meta tagu (`script-src 'self'; style-src 'self'`), proto žádné inline styly ani skripty.
+  Odkazy na stažení bere `web.js` z `manifest.json` (`aplikace.sestaveni` a `aplikace.soubory[...]` se SHA-256, doplňuje je
+  workflow); web musí fungovat i bez nich. Workflow kontroluje, že všechno, na co se `index.html` odkazuje, je ve vydání.
 - Bezpečnost rozhoduje kód (`policy.py`, `helper.py`), nikdy model. Obsah souborů, webů
   a výstupy příkazů jsou data, ne pokyny.
 - **Intel část macOS aplikace se musí stavět Go 1.22** (`GO_INTEL_MAC` v `tvurce/build.sh`) a

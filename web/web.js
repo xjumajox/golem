@@ -1,95 +1,156 @@
 "use strict";
 
-// --- jediný animovaný okamžik: Golem slyší větu a odpoví -----------------------
+// --- mobilní nabídka -------------------------------------------------------------------
 (function () {
-  const veta = document.getElementById("veta");
-  const odpoved = document.getElementById("odpoved");
-  const kruh = document.querySelector(".kruh");
-  if (!veta || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const text = veta.dataset.text;
-  veta.setAttribute("aria-label", text);
-  // Celá věta zůstane neviditelně na místě, takže se při psaní nic neposouvá.
-  veta.textContent = "";
-  const cil = document.createElement("span");
-  cil.className = "cil";
-  cil.setAttribute("aria-hidden", "true");
-  cil.textContent = text;
-  const psano = document.createElement("span");
-  psano.className = "psano";
-  psano.setAttribute("aria-hidden", "true");
-  const span = document.createElement("span");
-  const kurzor = document.createElement("span");
-  kurzor.className = "kurzor";
-  psano.append(span, kurzor);
-  veta.append(cil, psano);
-  odpoved.classList.add("skryta");
-  kruh.classList.add("posloucha");
-  let i = 0;
-  const step = () => {
-    i++;
-    span.textContent = text.slice(0, i);
-    if (i < text.length) {
-      setTimeout(step, text[i - 1] === "," ? 260 : 46 + Math.random() * 40);
-    } else {
-      setTimeout(() => {
-        kurzor.remove();
-        kruh.classList.remove("posloucha");
-        odpoved.classList.remove("skryta");
-      }, 700);
-    }
-  };
-  setTimeout(step, 600);
+  const nav = document.querySelector(".navtoggle");
+  const links = document.querySelector("#navlinks");
+  if (!nav || !links) return;
+  nav.addEventListener("click", () => {
+    const open = nav.getAttribute("aria-expanded") !== "true";
+    nav.setAttribute("aria-expanded", String(open));
+    links.classList.toggle("open", open);
+  });
+  links.querySelectorAll("a").forEach((a) =>
+    a.addEventListener("click", () => {
+      nav.setAttribute("aria-expanded", "false");
+      links.classList.remove("open");
+    })
+  );
 })();
 
-// --- stažení pro systém návštěvníka --------------------------------------------
+// --- ukázky rozhraní: skutečné obrazovky a návrhy --------------------------------------
+(function () {
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  const panel = document.querySelector("#product-preview");
+  const image = document.querySelector("#product-image");
+  if (!tabs.length || !panel || !image) return;
+  const druh = {
+    skutecne: ["SKUTEČNÉ ROZHRANÍ", "kind skutecne"],
+    navrh: ["NÁVRH · SIMULACE", "kind navrh"],
+  };
+  function choose(tab) {
+    tabs.forEach((t) => {
+      const yes = t === tab;
+      t.setAttribute("aria-selected", String(yes));
+      t.tabIndex = yes ? 0 : -1;
+    });
+    panel.setAttribute("aria-labelledby", tab.id);
+    panel.classList.toggle("uzky", tab.dataset.uzky === "1");
+    image.width = Number(tab.dataset.w) || 1440;
+    image.height = Number(tab.dataset.h) || 900;
+    image.src = "obr/" + tab.dataset.img + ".webp";
+    document.querySelector("#product-link").href = image.src;
+    image.alt = tab.dataset.alt;
+    document.querySelector("#screen-label").textContent = tab.dataset.label;
+    document.querySelector("#screen-copy").textContent = tab.dataset.copy;
+    const [text, trida] = druh[tab.dataset.kind] || druh.navrh;
+    const kind = document.querySelector("#screen-kind");
+    kind.textContent = text;
+    kind.className = trida;
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => choose(t));
+    t.addEventListener("keydown", (e) => {
+      let j;
+      if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") j = (i + tabs.length - 1) % tabs.length;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = tabs.length - 1;
+      else return;
+      e.preventDefault();
+      choose(tabs[j]);
+      tabs[j].focus();
+    });
+  });
+})();
+
+// --- stažení pro systém návštěvníka ----------------------------------------------------
 (function () {
   const ua = navigator.userAgent;
-  const hlavni = document.getElementById("hlavni-stahnout");
-  const pod = document.getElementById("pod-tlacitkem");
-  const odkazy = {
-    windows: ["stahnout/GolemTvurce-Windows.exe", "Stáhnout Golem Tvůrce pro Windows"],
-    mac: ["stahnout/GolemTvurce-macOS.zip", "Stáhnout Golem Tvůrce pro macOS"],
-    linux: ["stahnout/golem-tvurce-linux", "Stáhnout Golem Tvůrce pro Linux"],
-  };
   const mobil = /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
-  let os = "windows";
-  if (/Macintosh|Mac OS X/.test(ua)) os = "mac";
-  else if (/Linux|X11/.test(ua) && !/Android/.test(ua)) os = "linux";
-  if (mobil) {
-    hlavni.href = "#jak";
-    hlavni.textContent = "Jak začít";
-    pod.textContent = "Golem Tvůrce běží na počítači. Otevři tuhle stránku na Windows, Macu nebo Linuxu.";
-  } else {
-    hlavni.href = odkazy[os][0];
-    hlavni.textContent = odkazy[os][1];
-    const jine = document.querySelector(".jine-systemy");
-    const zbyle = [...jine.querySelectorAll("a")].filter((a) => a.dataset.os !== os);
-    jine.textContent = "Pro jiný systém: ";
-    zbyle.forEach((a, i) => {
-      if (i > 0) jine.append(" nebo ");
-      jine.append(a);
-    });
+  let platforma = "windows";
+  if (/Macintosh|Mac OS X/.test(ua)) platforma = "macos";
+  else if (/Linux|X11/.test(ua) && !/Android/.test(ua)) platforma = "linux";
+
+  const APPS = {
+    windows: {
+      soubor: "GolemTvurce-Windows.exe", jmeno: "Windows", nazev: "Windows · Intel / AMD",
+      pozn: "Windows 10 a novější, 64bitový počítač.",
+      prikaz: (s) => `certutil -hashfile ${s} SHA256`,
+    },
+    macos: {
+      soubor: "GolemTvurce-macOS.zip", jmeno: "macOS", nazev: "macOS · Intel i Apple Silicon",
+      pozn: "macOS 10.15 Catalina a novější. Golem OS ze disku spustíš jen na Macu s procesorem Intel.",
+      prikaz: (s) => `shasum -a 256 ${s}`,
+    },
+    linux: {
+      soubor: "golem-tvurce-linux", jmeno: "Linux", nazev: "Linux · Intel / AMD",
+      pozn: "64bitový Linux. Otevře se v prohlížeči.",
+      prikaz: (s) => `sha256sum ${s}`,
+    },
+  };
+
+  const el = (id) => document.getElementById(id);
+  const hlavni = el("hlavni-stahnout");
+  const hlavniText = el("hlavni-stahnout-text");
+  const tlacitko = el("download-button");
+  const stav = { sestaveni: "", soubory: {}, verze: "" };
+
+  // Odkazy dostanou číslo sestavení, ať se po vydání nové verze nestáhne starý soubor z mezipaměti
+  // (server posílá soubory s platností několik hodin).
+  const odkaz = (soubor) => "stahnout/" + soubor + (stav.sestaveni ? "?v=" + encodeURIComponent(stav.sestaveni) : "");
+  const mb = (n) => (n / 1e6).toFixed(1).replace(".", ",") + " MB";
+  const gb = (n) => (n / 1e9).toFixed(1).replace(".", ",") + " GB";
+
+  function vykreslit() {
+    const a = APPS[platforma];
+    const info = stav.soubory[a.soubor] || {};
+    el("release-name").textContent = a.nazev;
+    const meta = [a.pozn];
+    if (info.velikost) meta.push(mb(info.velikost));
+    // Stejné číslo sestavení je vidět dole v okně aplikace, takže jde poznat, že se nestáhla stará verze.
+    if (stav.sestaveni) meta.push("sestavení " + stav.sestaveni);
+    el("release-meta").textContent = meta.join(" · ");
+    const hash = el("release-hash");
+    const overit = el("overit");
+    hash.hidden = overit.hidden = !info.sha256;
+    if (info.sha256) {
+      hash.textContent = "SHA-256: " + info.sha256;
+      el("overit-prikaz").textContent = a.prikaz(a.soubor);
+    }
+    tlacitko.href = odkaz(a.soubor);
+    tlacitko.textContent = "Stáhnout Golem Tvůrce pro " + a.jmeno;
+    document.querySelectorAll(".platform").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.platform === platforma)));
+    if (mobil) {
+      hlavni.href = "#jak";
+      hlavniText.textContent = "Jak začít";
+    } else {
+      hlavni.href = odkaz(a.soubor);
+      hlavniText.textContent = "Stáhnout Golem Tvůrce pro " + a.jmeno;
+    }
   }
 
-  // Aktuální verze a velikost z manifestu
+  document.querySelectorAll(".platform").forEach((b) =>
+    b.addEventListener("click", () => {
+      platforma = b.dataset.platform;
+      vykreslit();
+    })
+  );
+  el("mobil-info").hidden = !mobil;
+  vykreslit();
+
+  // Aktuální verze, velikosti a kontrolní součty z manifestu
   fetch("manifest.json", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : Promise.reject()))
     .then((m) => {
-      // Odkazy na aplikace dostanou číslo sestavení, ať se po vydání nové verze nestáhne starý soubor z mezipaměti
-      // (server posílá soubory s platností několik hodin).
-      const v = m.aplikace && m.aplikace.sestaveni;
-      if (v) {
-        document.querySelectorAll('a[href^="stahnout/"]').forEach((a) => {
-          a.href = a.getAttribute("href").split("?")[0] + "?v=" + encodeURIComponent(v);
-        });
-      }
-      const gb = (n) => (n / 1e9).toFixed(1).replace(".", ",") + " GB";
-      if (!mobil) {
-        pod.textContent = `Aplikace má kolem 8 MB. Golem OS ${m.verze} (${gb(m.obraz.velikost)}) si stáhne sama při vytváření disku.`;
-      }
+      const ap = m.aplikace || {};
+      stav.sestaveni = ap.sestaveni || "";
+      stav.soubory = ap.soubory || {};
+      stav.verze = m.verze || "";
+      if (m.obraz && m.obraz.velikost) el("velikost-obrazu").textContent = "asi " + gb(m.obraz.velikost);
       const datum = m.datum ? new Date(m.datum).toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" }) : "";
-      document.getElementById("verze-info").textContent =
-        `Golem OS ${m.verze}${datum ? ", vydáno " + datum : ""}. Pro počítače s procesorem Intel a AMD.`;
+      el("verze-info").textContent = `Golem OS ${m.verze}${datum ? ", vydáno " + datum : ""}. Pro počítače s procesorem Intel a AMD.`;
+      vykreslit();
     })
     .catch(() => {});
 })();
