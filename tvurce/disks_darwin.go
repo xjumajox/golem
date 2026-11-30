@@ -5,11 +5,13 @@ package main
 import (
 	"bytes"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -253,16 +255,17 @@ func macFirmwareAvailable() bool {
 
 // copyMacFirmware zkopíruje firmware Wi-Fi a Bluetooth z tohoto Macu na EFI oddíl
 // nového disku. Linux ho při startu na Macu s čipem T2 načte (viz nix/portable.nix).
+// EFI oddíl obyčejnému uživateli macOS nepřipojí (kDAReturnNotPermitted), proto se vlastní
+// kopírování dělá v podprocesu s právy správce (zapis firmware, ještě jedno zadání hesla).
 func copyMacFirmware(d *Disk, log func(string)) error {
 	if isTest(d) || !macFirmwareAvailable() {
 		return nil
 	}
 	esp := d.ID + "s1"
 	// Po zavření disku macOS teprve načítá nové oddíly, trvá to i několik vteřin.
-	var m map[string]any
 	var err error
 	for i := 0; i < 60; i++ {
-		if m, err = info(esp); err == nil {
+		if _, err = info(esp); err == nil {
 			break
 		}
 		time.Sleep(500 * time.Millisecond)
@@ -270,8 +273,42 @@ func copyMacFirmware(d *Disk, log func(string)) error {
 	if err != nil {
 		return fmt.Errorf("macOS po zápisu nenačetl EFI oddíl nového disku: %v", err)
 	}
-	run("diskutil", "mount", esp)
-	if m, err = info(esp); err != nil {
+	return runFirmwareElevated(d.ID)
+}
+
+var diskIDRe = regexp.MustCompile(`^disk[0-9]+$`)
+
+// cmdFirmware: `golem-tvurce firmware -disk diskN`, běží s právy správce (viz copyMacFirmware).
+func cmdFirmware(args []string) int {
+	fs := flag.NewFlagSet("firmware", flag.ExitOnError)
+	id := fs.String("disk", "", "identifikátor disku, např. disk2")
+	fs.Parse(args)
+	if err := copyFirmwareRoot(*id); err != nil {
+		fmt.Fprintln(os.Stderr, "Chyba:", err)
+		return 1
+	}
+	return 0
+}
+
+// copyFirmwareRoot připojí EFI oddíl disku, zkopíruje firmware a disk odpojí. Běží jako root, takže
+// nejdřív znovu ověří, že jde o existující, nesystémový disk (stejně jako zapisovač).
+func copyFirmwareRoot(id string) error {
+	if !diskIDRe.MatchString(id) {
+		return fmt.Errorf("neplatný disk %q", id)
+	}
+	d, err := findDisk(id)
+	if err != nil {
+		return err
+	}
+	if d.System {
+		return errors.New("tohle je systémový disk tohoto počítače – na něj Golem Tvůrce nikdy nezapisuje")
+	}
+	esp := d.ID + "s1"
+	if out, err := run("diskutil", "mount", esp); err != nil {
+		return fmt.Errorf("EFI oddíl nového disku se nepodařilo připojit: %v (%s)", err, strings.TrimSpace(out))
+	}
+	m, err := info(esp)
+	if err != nil {
 		return err
 	}
 	mp := plistString(m, "MountPoint")
@@ -284,14 +321,12 @@ func copyMacFirmware(d *Disk, log func(string)) error {
 		if _, err := os.Stat(src); err != nil {
 			continue
 		}
-		log("kopíruji " + src)
 		if err := copyTree(src, filepath.Join(dst, sub)); err != nil {
 			return err
 		}
 	}
 	exec.Command("sync").Run()
 	run("diskutil", "unmountDisk", "/dev/"+d.ID)
-	run("diskutil", "eject", "/dev/"+d.ID)
 	return nil
 }
 

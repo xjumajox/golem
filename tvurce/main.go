@@ -21,6 +21,8 @@ func main() {
 		switch os.Args[1] {
 		case "zapis":
 			os.Exit(cmdWrite(os.Args[2:]))
+		case "firmware":
+			os.Exit(cmdFirmware(os.Args[2:]))
 		case "disky":
 			list, err := disks()
 			if err != nil {

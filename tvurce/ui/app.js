@@ -245,7 +245,13 @@ function startPolling() {
     let r;
     try { r = await api("/api/prubeh"); } catch (e) { return; }
     const p = r.prubeh || {};
-    if (p.faze === "hotovo" && p.konec) { clearInterval(state.poll); show("s-hotovo"); return; }
+    if (p.faze === "hotovo" && p.konec) {
+      clearInterval(state.poll);
+      $("hotovo-upozorneni").textContent = p.upozorneni || "";
+      $("hotovo-upozorneni").hidden = !p.upozorneni;
+      show("s-hotovo");
+      return;
+    }
     if (p.faze === "chyba") {
       clearInterval(state.poll);
       $("chyba-zprava").textContent = p.chyba || "Neznámá chyba.";

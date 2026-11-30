@@ -73,6 +73,8 @@ type Progress struct {
 	Done    int64   `json:"hotovo"`
 	Total   int64   `json:"celkem"`
 	Error   string  `json:"chyba,omitempty"`
+	// Warning: zápis je hotový a disk funguje, jen se něco vedlejšího nepovedlo (např. firmware Wi-Fi).
+	Warning string  `json:"upozorneni,omitempty"`
 	Finished bool   `json:"konec"`
 	Time    float64 `json:"cas"`
 }
@@ -111,75 +113,76 @@ func readJob(path string) (*Job, error) {
 func runJob(j *Job) error {
 	defer releaseDisk()
 	pw := &progressWriter{path: j.ProgressFile}
-	err := writeImage(j, pw)
+	warning, err := writeImage(j, pw)
 	if err != nil {
 		pw.set(Progress{Phase: "chyba", Error: err.Error(), Finished: true}, true)
 		return err
 	}
-	pw.set(Progress{Phase: "hotovo", Message: "Hotovo", Done: j.RawSize, Total: j.RawSize, Finished: true}, true)
+	pw.set(Progress{Phase: "hotovo", Message: "Hotovo", Warning: warning, Done: j.RawSize, Total: j.RawSize, Finished: true}, true)
 	return nil
 }
 
-func writeImage(j *Job, pw *progressWriter) error {
+// writeImage vrací upozornění (neprázdné, když disk je hotový, ale něco vedlejšího se nepovedlo) nebo chybu.
+func writeImage(j *Job, pw *progressWriter) (string, error) {
 	pw.set(Progress{Phase: "priprava", Message: "Připravuji disk"}, true)
 
 	// Kontroly znovu tady, až u zapisovače: disk musí pořád existovat, mít stejnou
 	// velikost jako v okamžiku výběru a nesmí to být systémový disk.
 	d, err := findDisk(j.DiskID)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if d.System {
-		return errors.New("tohle je systémový disk tohoto počítače – na něj Golem Tvůrce nikdy nezapisuje")
+		return "", errors.New("tohle je systémový disk tohoto počítače – na něj Golem Tvůrce nikdy nezapisuje")
 	}
 	if d.Size != j.DiskSize {
-		return fmt.Errorf("disk %s se mezitím změnil (jiná velikost) – vyber ho prosím znovu", d.Name)
+		return "", fmt.Errorf("disk %s se mezitím změnil (jiná velikost) – vyber ho prosím znovu", d.Name)
 	}
 	reserve := int64(minFreeTail)
 	if isTest(d) {
 		reserve = 0
 	}
 	if d.Size < j.RawSize+reserve {
-		return fmt.Errorf("disk je příliš malý: potřeba aspoň %s", humanSize(j.RawSize+reserve))
+		return "", fmt.Errorf("disk je příliš malý: potřeba aspoň %s", humanSize(j.RawSize+reserve))
 	}
 	var setup *Setup
 	if j.SetupFile != "" {
 		data, err := os.ReadFile(j.SetupFile)
 		if err != nil {
-			return err
+			return "", err
 		}
 		setup = &Setup{}
 		if err := json.Unmarshal(data, setup); err != nil {
-			return err
+			return "", err
 		}
 		os.Remove(j.SetupFile)
 	}
 	block, err := setupBlock(setup)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	src, err := os.Open(j.Image)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer src.Close()
 	var r io.Reader = src
 	if j.Compression == "gzip" {
 		gz, err := gzip.NewReader(src)
 		if err != nil {
-			return fmt.Errorf("obraz v mezipaměti je poškozený: %v", err)
+			return "", fmt.Errorf("obraz v mezipaměti je poškozený: %v", err)
 		}
 		defer gz.Close()
 		r = gz
 	}
 
 	if err := prepareDisk(d); err != nil {
-		return fmt.Errorf("disk se nepodařilo odpojit (nepoužívá ho jiný program?): %v", err)
+		return "", fmt.Errorf("disk se nepodařilo odpojit (nepoužívá ho jiný program?): %v", err)
 	}
 	f, err := openDiskWrite(d)
 	if err != nil {
-		return fmt.Errorf("na disk nelze zapisovat: %v", err)
+		return "", fmt.Errorf("na disk nelze zapisovat: %v", err)
 	}
 
 	rawHash, writtenHash := sha256.New(), sha256.New()
@@ -206,7 +209,7 @@ func writeImage(j *Job, pw *progressWriter) error {
 			}
 			if _, err := f.WriteAt(chunk, off); err != nil {
 				f.Close()
-				return fmt.Errorf("zápis na disk selhal na pozici %d MB: %v", off>>20, err)
+				return "", fmt.Errorf("zápis na disk selhal na pozici %d MB: %v", off>>20, err)
 			}
 			writtenHash.Write(chunk)
 			off += int64(len(chunk))
@@ -222,12 +225,12 @@ func writeImage(j *Job, pw *progressWriter) error {
 		}
 		if rerr != nil {
 			f.Close()
-			return fmt.Errorf("čtení obrazu selhalo: %v", rerr)
+			return "", fmt.Errorf("čtení obrazu selhalo: %v", rerr)
 		}
 	}
 	if j.RawSHA256 != "" && hex.EncodeToString(rawHash.Sum(nil)) != j.RawSHA256 {
 		f.Close()
-		return errors.New("obraz v mezipaměti je poškozený (kontrolní součet nesedí) – smaž mezipaměť a zkus to znovu")
+		return "", errors.New("obraz v mezipaměti je poškozený (kontrolní součet nesedí) – smaž mezipaměť a zkus to znovu")
 	}
 	// Konec disku vynulovat, ať nezůstane stará záložní tabulka oddílů.
 	if !isTest(d) && d.Size > off+(2<<20) {
@@ -236,7 +239,7 @@ func writeImage(j *Job, pw *progressWriter) error {
 	}
 	if err := syncDisk(f); err != nil {
 		f.Close()
-		return fmt.Errorf("dokončení zápisu selhalo: %v", err)
+		return "", fmt.Errorf("dokončení zápisu selhalo: %v", err)
 	}
 	f.Close()
 	if block != nil && patched != 1 {
@@ -248,7 +251,7 @@ func writeImage(j *Job, pw *progressWriter) error {
 	pw.set(Progress{Phase: "kontrola", Message: "Kontroluji zápis", Done: 0, Total: off}, true)
 	g, err := openDiskRead(d)
 	if err != nil {
-		return fmt.Errorf("disk nejde přečíst pro kontrolu: %v", err)
+		return "", fmt.Errorf("disk nejde přečíst pro kontrolu: %v", err)
 	}
 	check := sha256.New()
 	var read int64
@@ -264,7 +267,7 @@ func writeImage(j *Job, pw *progressWriter) error {
 		}
 		if err != nil && read < off {
 			g.Close()
-			return fmt.Errorf("kontrolní čtení selhalo: %v", err)
+			return "", fmt.Errorf("kontrolní čtení selhalo: %v", err)
 		}
 		pw.set(Progress{Phase: "kontrola", Message: "Kontroluji zápis", Done: read, Total: off}, false)
 	}
@@ -272,20 +275,22 @@ func writeImage(j *Job, pw *progressWriter) error {
 	// Disk musí být zavřený všude, jinak systém nenačte nové oddíly (a firmware by nebylo kam zkopírovat).
 	releaseDisk()
 	if !bytes.Equal(check.Sum(nil), writtenHash.Sum(nil)) {
-		return errors.New("data na disku nesouhlasí se zapsanými – disk může být vadný nebo se odpojil")
+		return "", errors.New("data na disku nesouhlasí se zapsanými – disk může být vadný nebo se odpojil")
 	}
 	if err := finishDisk(d); err != nil {
-		return err
+		return "", err
 	}
+	warning := ""
 	if j.MacFirmware && macFirmwareAvailable() {
 		pw.set(Progress{Phase: "firmware", Message: "Kopíruji firmware pro Wi-Fi z macOS"}, true)
 		if err := copyMacFirmware(d, func(string) {}); err != nil {
-			ejectDisk(d)
-			return fmt.Errorf("disk je hotový, ale firmware pro Wi-Fi se nepodařilo zkopírovat: %v", err)
+			// Disk je v pořádku a půjde z něj nastartovat, firmware potřebuje jen Wi-Fi na Macu s čipem T2.
+			warning = "Disk je hotový a půjde z něj nastartovat, ale firmware pro Wi-Fi z tohoto Macu se na něj nepodařilo přidat (" +
+				err.Error() + "). Wi-Fi na Macu s čipem T2 proto zatím nepůjde, použij kabel."
 		}
 	}
 	ejectDisk(d)
-	return nil
+	return warning, nil
 }
 
 func tempPath(name string) string {

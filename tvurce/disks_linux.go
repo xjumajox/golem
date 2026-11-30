@@ -128,6 +128,8 @@ func copyMacFirmware(d *Disk, log func(string)) error { return nil }
 
 func releaseDisk() {}
 
+func cmdFirmware(args []string) int { return 2 }
+
 func syncDisk(f *os.File) error { return f.Sync() }
 
 func ejectDisk(d *Disk) {}

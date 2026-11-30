@@ -125,7 +125,12 @@ se smazal cizí `GolemTvurce-macOSold.zip`). Potom vydána jen oprava zápisu na
    předání popisovače v `fdpass_unix.go`, zápisový popisovač se dupem využije i na kontrolní čtení,
    ať se heslo nezadává podruhé). Na Catalině zápis přes authopen prošel až na konec; `Sync` na
    `/dev/rdiskN` ale vrací ENOTTY (Go používá F_FULLFSYNC), proto `syncDisk` na macOS ENOTTY ignoruje
-   a po zápisu se disk odpojí (`ejectDisk`). Kontrola čtením zpět a start z SSD **neověřeny na Macu.** Když ani to nepomůže: stabilní podpis aplikace (Developer ID), případně
+   a po zápisu se disk odpojí (`ejectDisk`). Kontrola čtením zpět na Catalině prošla (SHA-256).
+   Firmware T2 na EFI oddíl: obyčejný uživatel EFI oddíl na macOS nepřipojí (`diskutil mount` →
+   kDAReturnNotPermitted), proto kopírování běží v podprocesu `golem-tvurce firmware -disk diskN`
+   s právy správce přes osascript (druhé heslo, jen na Macu s firmwarem); jeho selhání je jen
+   upozornění na obrazovce „Hotovo“ (`Progress.Warning`), ne chyba. **Start z SSD a toto kopírování
+   neověřeny na Macu.** Když ani to nepomůže: stabilní podpis aplikace (Developer ID), případně
    zapisovač přes Terminál (`sudo golem-tvurce zapis -uloha …`).
    Nativní okno macOS (`tvurce/mac`): v CI na macOS runneru prošlo `--self-test` (okno načte stránku
    enginu, ping 200, ad-hoc podpis platný). **Na skutečné Catalině 10.15 neověřeno.** Zbývá: zařadit

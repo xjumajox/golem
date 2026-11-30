@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -81,5 +82,16 @@ func TestStatusReportsBuild(t *testing.T) {
 	}
 	if st.Verze != appVersion || st.Sestavni["commit"] != "abc1234" || st.Sestavni["cas"] != "2026-11-30T13:37:00Z" {
 		t.Fatalf("stav nehlásí sestavení: %+v", st)
+	}
+}
+
+func TestProgressWarningJSON(t *testing.T) {
+	b, _ := json.Marshal(Progress{Phase: "hotovo", Finished: true})
+	if strings.Contains(string(b), "upozorneni") {
+		t.Fatalf("prázdné upozornění se nemá posílat: %s", b)
+	}
+	b, _ = json.Marshal(Progress{Phase: "hotovo", Warning: "něco", Finished: true})
+	if !strings.Contains(string(b), `"upozorneni":"něco"`) {
+		t.Fatalf("upozornění chybí v JSONu (UI ho čte jako upozorneni): %s", b)
 	}
 }
