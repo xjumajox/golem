@@ -119,11 +119,24 @@ Hotovo a otestované (bez reálného hardwaru): agent, probouzecí slovo, výbě
 start, Golem Tvůrce (celá cesta přes API i v Chrome), web, vydávací skript. Všechny NixOS
 konfigurace (ISO, přenosný obraz včetně mac-t2, příklady CPU/NVIDIA/AMD) se vyhodnotí.
 
-**Stav 0.3 (2026-12-01):** Plasma 6 v motivu Golem OS, tichý start s animací, vestavěná AI (qwen3.5:2b, Whisper small,
-Piper, Vosk), nový průvodce, Tvůrce a web v novém vzhledu, automatické přihlášení pro disk s Bluetooth periferiemi. Viz
-`README.md` („Co je ověřené“). Rychlá kontrola Nixu: workflow `Vydání Golem OS` se vstupem `jen_nix` (minuty); plné
-sestavení obrazu trvá hodiny. Místně jde vyhodnotit konfiguraci: klon `nixpkgs` (nixos-26.11) + zástupný `nixos-hardware`,
-`nix eval --override-input …` (nové soubory musí být v gitu: `git add`).
+**Stav 0.3 (2026-11-30, vydáno z `main` 74a5367):** Plasma 6 v motivu Golem OS, tichý start s animací, vestavěná AI
+(qwen3.5:2b, Whisper small, Piper, Vosk), nový průvodce, Tvůrce a web v novém vzhledu, automatické přihlášení pro disk
+s Bluetooth periferiemi. Viz `README.md` („Co je ověřené“). Rychlá kontrola Nixu: workflow `Vydání Golem OS` se vstupem
+`jen_nix` (minuty); plné sestavení obrazu trvá hodiny. Místně jde vyhodnotit konfiguraci: klon `nixpkgs` (nixos-26.11)
++ zástupný `nixos-hardware`, `nix eval --override-input …` (nové soubory musí být v gitu: `git add`).
+
+**Vydání 0.3 na bein.cz:** run 46505823283 (celý běh včetně sestavení obrazu a nahrání trval 2 h 32 min). Na serveru jsou
+manifest (`aplikace.sestaveni` = `74a5367`), 8 částí obrazu (7,84 GB, velikosti odpovídají manifestu) a aplikace pro
+Windows, macOS i Linux; ZIP pro macOS obsahuje commit 74a5367 a `LSMinimumSystemVersion` 10.15. Odkazy na stažení mají
+`?v=<sestavení>` (Cloudflare jinak drží starou aplikaci). Nahrávání prošlo bez chyby z nedostatku místa. Hlavičky na
+serveru jde ověřit `curl -I …?nc=$(date +%s)`.
+
+**Neověřeno u 0.3 (co otestovat na hardwaru jako první):** start nového obrazu (Plasma, motiv SDDM, animace Plymouth
+a kontrola, že `timeout 0` ukáže jen Golema); první přihlášení (`golem-prvni-prihlaseni`: barvy, tapeta, panel) a průvodce
+v kiosku Firefoxu; model Ollamy vestavěný přes symlinky (`importOllamaModels`, `ollama list` hned po startu); Bluetooth
+s klávesnicí a myší Apple; automatické přihlášení z Tvůrce; kopírování firmwaru Wi-Fi T2; zadání hesla v Plymouthu
+u šifrovaného disku (zatím jen prověřeno v zástupném prostředí); shoda `/etc/nixos` na SSD s obrazem (po změnách ověřit
+postupem v invariantech, v CI se to nepočítá).
 
 **Dřívější vydání (0.2, `main` 827dc9c):** obraz 0.2.0 (sestaven v CI, ~3 h; obraz se
 při dalších vydáních bere z artefaktu přes `prevzit_beh`, nesestavuje se znovu), Golem Tvůrce 0.2.0
@@ -180,6 +193,14 @@ se smazal cizí `GolemTvurce-macOSold.zip`). Potom vydána jen oprava zápisu na
 4. Odladit práh probouzecího slova (`wake_confidence`) a falešné poplachy.
 
 ## Plán dalšího vývoje
+
+### 0. Hned po 0.3 (podle výsledků testu na hardwaru)
+- Opravit, co ukáže start nového obrazu (viz „Neověřeno u 0.3“). Do té doby neměnit obraz bez důvodu: sestavení trvá
+  hodiny a každá nová verze se stahuje znovu (7,8 GB).
+- Ověřit shodu `/etc/nixos` s obrazem (`portable` vs. `golem`, postup v invariantech); zatím jen neprověřená oponentura.
+- Plymouth: zadání hesla u šifrovaného disku (LUKS) – ověřit na skutečném stroji, v testovacím prostředí nejde.
+- Uživatelské rozhraní „Komora“ z grafického manuálu (okno s chatem, indikátor „Golem poslouchá“) – v 0.3 jen průvodce.
+- Podepsání aplikací (Apple Developer ID + notarizace, certifikát pro Windows) odstraní varování při prvním spuštění.
 
 ### 1. Vlastní „brain“ pro každého uživatele (priorita)
 - Sdílené: jazykový model, systémové skilly Golem OS (jen pro čtení, z Nix store).
