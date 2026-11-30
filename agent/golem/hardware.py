@@ -175,7 +175,7 @@ def main() -> None:
     have = wanted.removesuffix(":latest") in {n.removesuffix(":latest") for n in installed}
     current = wanted if have else best_installed(tier, tiers, installed)
     # Bez nainstalovaného modelu z katalogu zůstává to, co je v konfiguraci (vestavěný model).
-    write_auto({"model": current or cfg["model"], "hw": hw, "tier": tier, "doporuceny_model": wanted, "doporuceny_stazeny": have})
+    write_auto({"model": current or cfg.get("bundled_model") or cfg["model"], "hw": hw, "tier": tier, "doporuceny_model": wanted, "doporuceny_stazeny": have})
     if have or not cfg.get("stahovat_automaticky"):
         if not have:
             print(f"Doporučený model {wanted} není stažený. Stáhnout ho jde v průvodci (golem-pruvodce).", flush=True)

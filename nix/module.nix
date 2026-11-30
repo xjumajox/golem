@@ -263,7 +263,7 @@ in
           OLLAMA_CONTEXT_LENGTH = toString cfg.contextLength;
         };
       };
-      systemd.services.ollama.serviceConfig.ExecStartPre = mkIf cfg.ai.bundled [ "${importOllamaModels}" ];
+      systemd.services.ollama.serviceConfig.ExecStartPre = mkIf (cfg.ai.bundled && config.services.ollama.enable) [ "${importOllamaModels}" ];
 
       # --- AI: hlas ------------------------------------------------------
       systemd.services.golem-models = mkIf (cfg.voice.enable && cfg.pullModels && !cfg.ai.bundled) {

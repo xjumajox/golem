@@ -32,7 +32,7 @@ from .llm import Ollama, OllamaError
 
 UI_DIR = Path(__file__).parent / "pruvodce_ui"
 MAX_AUTO_OPENINGS = 3
-IDLE_EXIT_SECONDS = 600
+IDLE_EXIT_SECONDS = 90
 
 
 def marker_done() -> Path:
@@ -119,9 +119,19 @@ def installed_models(llm: Ollama) -> list[str] | None:
         return None
 
 
+_HW: dict[str, Any] = {"t": 0.0, "v": None}
+
+
+def cached_hw() -> dict[str, Any]:
+    """Hardware se nemění, a zjištění spouští podprocesy, tak ho stačí zjistit jednou za minutu."""
+    if _HW["v"] is None or time.time() - _HW["t"] > 60:
+        _HW["v"], _HW["t"] = hardware.detect(), time.time()
+    return _HW["v"]
+
+
 def build_status(cfg: dict[str, Any], llm: Ollama, jobs: "Jobs") -> dict[str, Any]:
     models = installed_models(llm)
-    hw = hardware.detect()
+    hw = cached_hw()
     tier = hardware.choose_tier(hw)
     tier_models: dict[str, str] = cfg["tier_models"]
     active = cfg["model"]

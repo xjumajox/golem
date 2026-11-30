@@ -75,6 +75,7 @@ def patched():
 
 class PruvodceTest(unittest.TestCase):
     def setUp(self):
+        pruvodce._HW["v"] = None
         self.ollama = MockOllama([{"content": "Ahoj, jsem Golem."}])
         self.srv = Server(self.ollama)
         self.patches = patched()
