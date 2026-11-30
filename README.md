@@ -26,14 +26,16 @@ se tenhle Golem před každým riskantním krokem zeptá.
 | Vrstva | Co to je |
 |---|---|
 | Základ | **NixOS 26.11**. Celý systém je popsaný v konfiguraci, takže každá změna jde jedním příkazem vrátit zpět. |
-| Jazykový model | **Ollama** (0.40) s modelem podle tvé grafické karty, viz níže |
-| Rozpoznávání řeči | **whisper.cpp** s modelem `large-v3-turbo`, nastavený na češtinu |
-| Hlas | **Piper**, český hlas `cs_CZ-jirka-medium` |
-| Probouzecí slovo | **Vosk** (malý český model, 44 MB) pozná jen slovo „Golem“ |
+| Jazykový model | **Ollama** s **vestavěným modelem** `qwen3.5:2b` (funguje hned a bez internetu); větší modely se stáhnou na přání, viz níže |
+| Rozpoznávání řeči | **whisper.cpp** s vestavěným modelem `small-q5_1`, nastavený na češtinu (přesnější `large-v3-turbo` jde stáhnout v průvodci) |
+| Hlas | **Piper**, český hlas `cs_CZ-jirka-medium` (vestavěný) |
+| Probouzecí slovo | **Vosk** (malý český model, vestavěný) pozná jen slovo „Golem“ |
 | Agent | `golem-agentd`: uživatelská služba s nástroji pro soubory, příkazy, software, služby a aplikace |
 | Klient | `golem`: chat v terminálu a hlasový režim (`golem --hlas`) |
 | Pomocník | `golem-helper`: jediná věc, která smí do systému jako root. Umí jen 5 přesně daných operací. |
-| Plocha | GNOME v češtině. **Super+G** otevře Golema, **Super+Shift+G** hlasový režim. |
+| Plocha | **KDE Plasma 6** v češtině, v motivu Golem OS podle grafického manuálu 4.0 (tmavý Obsidian, světlý Daylight). Golem je v panelu a v nabídce aplikací. |
+| Start | Tichý: hned animace Golema (Plymouth), bez textu a bez falešných procent. Mezerník při startu ukáže nabídku verzí a záchranný režim bez AI, Esc podrobný výpis. |
+| Průvodce | `golem-pruvodce`: po prvním přihlášení ukáže, jestli AI opravdu funguje, nechá ji vyzkoušet, nabídne větší modely a hlas a vysvětlí, co Golem smí. |
 
 ## Dvě podoby Golem OS
 
@@ -50,7 +52,7 @@ a zároveň se ukáže oznámení na ploše.
 
 - Poslouchání běží úsporně: malý model Vosk zná jen slovo „golem“ (gramatika), přesný
   Whisper se spouští až po něm.
-- Nic se neukládá ani neposílá. GNOME při používání mikrofonu ukazuje ikonu v horní liště.
+- Nic se neukládá ani neposílá. Plasma při používání mikrofonu ukazuje ikonu v systémové oblasti.
 - Vypnutí: `golem --naslouchani ne`, zapnutí: `golem --naslouchani ano`.
   Úplně vypnout pro celý systém: `golem.voice.wakeWord.enable = false;`.
 
@@ -108,10 +110,12 @@ web. Engine je napsaný v Go jen se standardní knihovnou.
   | stredni | gemma4:12b | GPU ≥ 10 GB |
   | maly | qwen3.5:9b | GPU ≥ 6 GB, nebo jen CPU a ≥ 14 GB RAM |
   | mini | qwen3.5:4b | slabší stroje, ≥ 8 GB RAM |
-  | nano | qwen3.5:2b | nouzově |
+  | nano | qwen3.5:2b | vestavěný, vždy k dispozici |
 
-  Chybějící model se stáhne na pozadí a mezitím se použije největší už stažený, který se vejde.
-  Ruční volba (`golem --model`) má přednost.
+  Je to **doporučení**: nic se nestahuje samo. Golem použije největší už nainstalovaný model,
+  který se vejde (vestavěný `nano` je vždy), a větší nabídne průvodce, vždy jen na kliknutí uživatele
+  (s kontrolou místa na disku). Bez výkonné grafiky se víc než `mini` nedoporučuje (na procesoru je to pomalé).
+  Kdo chce staré chování, nastaví v konfiguraci `stahovat_automaticky`. Ruční volba (`golem --model`) má přednost.
 - Položka **mac-t2** v nabídce při startu: jádro z nixos-hardware pro Macy s T2
   (klávesnice, touchpad, zvuk) a načtení Wi-Fi firmwaru z EFI oddílu.
 - Na disku je kompletní `/etc/nixos` se zamčenými verzemi, ze kterých byl obraz sestaven
@@ -195,9 +199,9 @@ Nabootuj z USB. Na ploše klikni na **Nainstalovat Golem OS**, nebo v terminálu
 Zvládne UEFI i starší BIOS.
 
 ### 4. První start
-Po přihlášení se na pozadí stáhne jazykový model a hlasové modely. Podle rychlosti
-připojení to trvá pár minut až desítky minut a **je to jediný okamžik, kdy AI potřebuje
-internet**. Pak už běží offline. Stav zjistíš takhle:
+AI je součástí obrazu (jazykový model, rozpoznávání řeči, český hlas, probouzecí slovo),
+takže **funguje hned po přihlášení a bez internetu**. Při prvním přihlášení se otevře průvodce
+na celé obrazovce. Stav zjistíš i takhle:
 
 ```
 golem --stav
@@ -267,7 +271,7 @@ golem = {
   think = true;                # model přemýšlí před odpovědí (přesnější, pomalejší)
   contextLength = 32768;
   voice.whisperModel = "medium-q5_0";   # pro slabší procesory
-  desktop = "gnome";           # nebo "none" (jen konzole)
+  desktop = "plasma";          # "plasma" (výchozí), "gnome" (jen ISO) nebo "none" (jen konzole)
 };
 ```
 
@@ -294,6 +298,18 @@ scripts/vydat.sh             # připraví dist/golem/ k nahrání
 ```
 
 ## Co je ověřené a co ještě ne
+
+Verze 0.3 (Plasma v motivu Golem OS, tichý start, vestavěná AI, průvodce):
+- 51 testů agenta prochází, včetně průvodce (zabezpečení stránky, pravdivý stav AI, stahování s kontrolním
+  součtem, pevný seznam stránek nastavení) a automatického přihlášení z prvního startu.
+- Konfigurace (přenosný obraz, ISO, příklady CPU/NVIDIA/AMD) se vyhodnotí a vlastní derivace
+  (motiv, tapety, animace, modely s pevnými otisky) se sestaví v CI úlohou `jen_nix`.
+- Skript bootovací animace jsem načetl do Plymouthu 24.004 (renderer X11 pod Xvfb) bez chyby, vykreslil
+  animaci i hlášení v češtině. Zadání hesla (šifrovaný disk) se touto zkouškou ověřit nepodařilo.
+- Zápis na macOS prošel na Catalině 10.15.8 až do konce včetně kontroly čtením zpět, Mac z disku nabootoval.
+
+Neověřené u 0.3: start nového obrazu na hardwaru (tichý start, přihlášení, Plasma, Bluetooth),
+chod vestavěného modelu v Ollamě (propojení souborů z /nix/store), kopírování firmwaru T2 na Macu.
 
 Verze 0.2 (přenosná verze, probouzecí slovo, Golem Tvůrce, web):
 - 35 testů agenta prochází, včetně probouzecího slova s hlasovým potvrzením (s napodobeným

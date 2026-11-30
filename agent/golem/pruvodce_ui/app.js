@@ -203,6 +203,11 @@ function vykresliModely() {
 // --- krok 3 a 4 -----------------------------------------------------------------------------------
 function vykresliOvladani() {
   const s = state.stav;
+  const v = s.vstup || {};
+  const chybi = [!v.klavesnice && "klávesnici", !v.mys && "myš"].filter(Boolean);
+  const upoz = $("vstup");
+  upoz.hidden = chybi.length === 0;
+  upoz.textContent = chybi.length ? `Nevidím žádnou ${chybi.join(" ani ")}. Bluetooth zařízení je nutné napřed spárovat, a k tomu potřebuješ ovládání. Připoj USB ${chybi.join(" a ")}, nebo použij Magic Keyboard s kabelem.` : "";
   const mik = s.kontroly.find((k) => k.id === "mikrofon");
   $("mik").textContent = mik ? "Mikrofon: " + mik.text + "." : "";
   $("bt").textContent = s.bluetooth ? "Bluetooth adaptér v tomto počítači je nalezen." : "V tomto počítači jsem Bluetooth adaptér nenašel. Použij USB klávesnici a myš, nebo USB Bluetooth adaptér.";

@@ -74,6 +74,26 @@ def has_bluetooth() -> bool:
     return any(Path("/sys/class/bluetooth").glob("hci*")) if Path("/sys/class/bluetooth").exists() else False
 
 
+def input_devices(text: str | None = None) -> dict[str, bool]:
+    """Je připojená klávesnice a myš (nebo touchpad)? Bezdrátová zařízení se v Linuxu musí napřed spárovat,
+    takže po prvním startu často není vidět nic a uživatel potřebuje vědět proč."""
+    if text is None:
+        try:
+            text = Path("/proc/bus/input/devices").read_text()
+        except OSError:
+            return {"klavesnice": True, "mys": True}  # nevíme, nepoplašíme
+    kbd = mouse = False
+    for block in text.split("\n\n"):
+        ev = next((ln for ln in block.splitlines() if ln.startswith("B: EV=")), "")
+        handlers = next((ln for ln in block.splitlines() if ln.startswith("H: Handlers=")), "")
+        # Skutečná klávesnice hlásí klávesy a LED (EV=120013 nebo 12001f); tlačítko napájení jen klávesy.
+        if "kbd" in handlers and ev.split("=")[-1].strip() in {"120013", "12001f", "10001f"}:
+            kbd = True
+        if "mouse" in handlers:
+            mouse = True
+    return {"klavesnice": kbd, "mys": mouse}
+
+
 def firewall_active() -> bool | None:
     out = _run_out(["systemctl", "is-active", "firewall.service"]).strip()
     if not out:
@@ -160,6 +180,7 @@ def build_status(cfg: dict[str, Any], llm: Ollama, jobs: "Jobs") -> dict[str, An
         "volne_misto_gb": round(free_gb(), 1),
         "online": hardware.online(),
         "bluetooth": has_bluetooth(),
+        "vstup": input_devices(),
         "firewall": firewall_active(),
         "stahovani": jobs.snapshot(),
     }

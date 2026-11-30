@@ -231,6 +231,23 @@ class FileDownloadTest(unittest.TestCase):
         self.assertEqual(done, [])
 
 
+class InputTest(unittest.TestCase):
+    POWER = ('I: Bus=0019 Vendor=0000 Product=0001 Version=0000\nN: Name="Power Button"\n'
+             'H: Handlers=kbd event0\nB: EV=3\nB: KEY=10000000000000 0\n')
+    KBD = ('I: Bus=0003 Vendor=05ac Product=0250 Version=0111\nN: Name="Apple Keyboard"\n'
+           'H: Handlers=sysrq kbd event3 leds\nB: EV=120013\nB: KEY=1000000000007 ff9f207ac14057ff\n')
+    MOUSE = ('I: Bus=0003 Vendor=046d Product=c077 Version=0111\nN: Name="USB Optical Mouse"\n'
+             'H: Handlers=mouse0 event4\nB: EV=17\nB: KEY=70000 0 0 0 0\n')
+
+    def test_nothing_attached(self):
+        self.assertEqual(pruvodce.input_devices(self.POWER), {"klavesnice": False, "mys": False})
+
+    def test_keyboard_and_mouse(self):
+        txt = "\n\n".join([self.POWER, self.KBD, self.MOUSE])
+        self.assertEqual(pruvodce.input_devices(txt), {"klavesnice": True, "mys": True})
+        self.assertEqual(pruvodce.input_devices(self.POWER + "\n" + self.MOUSE), {"klavesnice": False, "mys": True})
+
+
 class CatalogTest(unittest.TestCase):
     def test_whisper_hash_is_hex(self):
         h = katalog.HLAS[0]["sha256"]

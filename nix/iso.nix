@@ -29,6 +29,8 @@ in
     # Na živém USB nic automaticky nestahujeme (modely mají GB a vešly by se jen do RAM).
     # Kdo chce Golema vyzkoušet už tady: golem --model qwen3.5:4b
     pullModels = false;
+    # Živé USB je jen na vyzkoušení a instalaci; modely (několik GB) by zbytečně zvětšily médium.
+    ai.bundled = false;
   };
 
   environment.etc."golem-os/src".source = golemSrc;

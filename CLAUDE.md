@@ -15,8 +15,12 @@ Kód a identifikátory anglicky, komentáře česky.
 
 ```
 flake.nix                    vstupy nixpkgs (nixos-26.11) + nixos-hardware; výstupy níže
-nix/module.nix               NixOS modul golem.* (Ollama, whisper.cpp, Piper, Vosk, služby, sudo pravidlo)
-nix/portable.nix             přenosná verze: UEFI/systemd-boot bez NVRAM, Vulkan, auto model, specializace mac-t2
+nix/module.nix               NixOS modul golem.* (Ollama, whisper.cpp, Piper, Vosk, služby, sudo pravidlo, earlyoom)
+nix/desktop.nix              plocha: Plasma 6 v motivu Golem OS + SDDM + Plymouth + Bluetooth + první přihlášení; GNOME jen pro ISO
+nix/motiv.nix, nix/motiv/    motiv podle grafického manuálu 4.0: barvy, tapety, ikony, animace Plymouth, motiv SDDM
+nix/plymouth/                skript a popis bootovací animace (Golem bez textu a bez falešných procent)
+nix/ai-modely.nix, nix/ai/   vestavěná AI: model Ollamy (manifest + blobs s pevnými otisky), Whisper, Piper, Vosk
+nix/portable.nix             přenosná verze: UEFI/systemd-boot bez NVRAM (timeout 0), Vulkan, auto model, specializace mac-t2 a zachrana
 nix/portable-image.nix       obraz disku (make-disk-image, deterministická UUID, výplň pro první start)
 nix/portable/                configuration.nix + golem-state.json, které se kopírují do /etc/nixos na SSD
 nix/iso.nix                  instalační ISO (GNOME) + installer/golem-instalace.sh
@@ -29,7 +33,8 @@ agent/golem/                 agent v Pythonu (jen stdlib + vosk):
   cli.py                     golem: terminál, --hlas, --model, --stav, --test-cestiny, --naslouchani
   wake.py                    golem-naslouchani: Vosk gramatika „golem“ → Whisper → agent → Piper
   hardware.py                golem-vyber-model: RAM/VRAM → úroveň modelu, /var/lib/golem/config.json
-  firstboot.py               golem-prvni-start: vytvoří uživatele z bloku vepsaného Golem Tvůrcem
+  firstboot.py               golem-prvni-start: vytvoří uživatele z bloku vepsaného Golem Tvůrcem (+ automatické přihlášení SDDM)
+  pruvodce.py, katalog.py    golem-pruvodce: úvodní průvodce (místní stránka v kiosku Firefoxu; pruvodce_ui/ = HTML/CSS/JS)
   helper.py                  golem-helper (root přes sudo NOPASSWD, jen 5 operací, validace vstupů)
 tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0.0.1 s tokenem,
                              manifest, stahování po částech s navázáním, zápis s povýšením práv
@@ -45,6 +50,8 @@ tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0
   tools/winres/, win/        vlastní generátor prostředků (jen stdlib) a ikona win/ikona.ico
   vendor/                    go-webview2, go-winloader, x/sys (sestavení i Nix bez sítě)
 web/                         web pro bein.cz/golem (Literata, paleta mlha/kámen/hlína/šém/plamen)
+scripts/pripravit-motiv.py    z grafického manuálu (GOLEM_OS_Handoff) vyrobí nix/motiv/ (zmenšené podklady, snímky animace)
+scripts/modely-kandidati.txt, soubory-kandidati.txt  seznamy pro úlohu jen_nix (zjištění otisků modelů)
 scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částech, manifest, aplikace, web)
 scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné části obrazu (SHA-256 z manifestu na serveru)
 .github/workflows/vydani.yml vydání na GitHub Actions: úlohy mac-aplikace (macOS) a win-aplikace (Windows) staví a zkouší
@@ -65,6 +72,15 @@ scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné část
   `nixosConfigurations.portable.config.system.build.toplevel.drvPath` a porovnej ho s
   `nixosConfigurations.golem` ve složce, kam zkopíruješ `_module.specialArgs.golemFlakeNix`,
   `nix/portable/*` a repozitář jako `golem-os/`.
+- **Vestavěná AI je zamčená otisky**: manifest modelu Ollamy v `nix/ai/*.manifest.json` je přesná kopie z registru
+  a blobs se berou podle `sha256` z něj; Whisper/Piper/Vosk mají `hash` v `nix/ai-modely.nix`. Změna modelu =
+  nový manifest (zjistí ho úloha `jen_nix`), úprava `ai-modely.nix` a `tierModels.nano` v `module.nix`
+  (musí být stejný model: `bundledModel`) a `tier_models` v `agent/golem/config.py`.
+- **Tichý start**: `boot.loader.timeout = 0`, nabídka jen po stisku mezerníku (T2: `extraInstallCommands` a Tvůrce
+  nastaví `timeout 4`, když je na ESP firmware z macOS). ESP má 1 GB: `configurationLimit = 5`, záchranný režim
+  (`specialisation.zachrana`) musí mít stejné jádro a initrd jako běžná položka, jinak se ESP zbytečně plní.
+- NixOS 26.11: initrd je jen systemd (scripted stage 1 je pryč), Plasma 6.8 má jen Wayland (SDDM greeter běží na X11 záměrně),
+  `services.journald.settings.Journal` místo `extraConfig`.
 - Pevná UUID: kořen `6f1e3a2c-0d5b-4c7e-9a41-60e14c0b5e11`, ESP partuuid
   `1c06f03b-704e-4657-b9cd-681a087a2fdc` (výchozí hodnota z make-disk-image).
 - Bezpečnost rozhoduje kód (`policy.py`, `helper.py`), nikdy model. Obsah souborů, webů
@@ -103,7 +119,13 @@ Hotovo a otestované (bez reálného hardwaru): agent, probouzecí slovo, výbě
 start, Golem Tvůrce (celá cesta přes API i v Chrome), web, vydávací skript. Všechny NixOS
 konfigurace (ISO, přenosný obraz včetně mac-t2, příklady CPU/NVIDIA/AMD) se vyhodnotí.
 
-**Vydáno na bein.cz/golem (2026-11-30, `main` 827dc9c):** obraz 0.2.0 (sestaven v CI, ~3 h; obraz se
+**Stav 0.3 (2026-12-01):** Plasma 6 v motivu Golem OS, tichý start s animací, vestavěná AI (qwen3.5:2b, Whisper small,
+Piper, Vosk), nový průvodce, Tvůrce a web v novém vzhledu, automatické přihlášení pro disk s Bluetooth periferiemi. Viz
+`README.md` („Co je ověřené“). Rychlá kontrola Nixu: workflow `Vydání Golem OS` se vstupem `jen_nix` (minuty); plné
+sestavení obrazu trvá hodiny. Místně jde vyhodnotit konfiguraci: klon `nixpkgs` (nixos-26.11) + zástupný `nixos-hardware`,
+`nix eval --override-input …` (nové soubory musí být v gitu: `git add`).
+
+**Dřívější vydání (0.2, `main` 827dc9c):** obraz 0.2.0 (sestaven v CI, ~3 h; obraz se
 při dalších vydáních bere z artefaktu přes `prevzit_beh`, nesestavuje se znovu), Golem Tvůrce 0.2.0
 pro Windows (okno WebView2), macOS (nativní okno, Intel od 10.15 i Apple Silicon) a Linux (prohlížeč)
 a aktualizovaný web. Nahrávání ze `stahnout/` maže soubory, které nejsou ve vydání (při tomto vydání
