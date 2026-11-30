@@ -34,6 +34,10 @@ agent/golem/                 agent v Pythonu (jen stdlib + vosk):
 tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0.0.1 s tokenem,
                              manifest, stahování po částech s navázáním, zápis s povýšením práv
                              (UAC/osascript/pkexec), kontrola čtením zpět, Mac firmware Wi-Fi
+  mac/                       nativní okno pro macOS (Swift, WKWebView): main.swift, Info.plist, ikona
+                             (ikona-original.png → tools/ikona.py → ikona.png); spouští engine `-okno`
+  build-mac.sh               sestaví .app (okno + engine, universal, ad-hoc podpis, --self-test), jen na macOS
+  tools/minos.py             hlídá minimální verzi macOS v binárkách (Intel ≤ 10.15)
 web/                         web pro bein.cz/golem (Literata, paleta mlha/kámen/hlína/šém/plamen)
 scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částech, manifest, aplikace, web)
 .github/workflows/vydani.yml vydání na GitHub Actions (KVM), volitelně FTP (tajemství FTP_SERVER/FTP_USER/FTP_PASS; účet míří přímo do bein.cz/golem/, nahrává se do jeho kořene)
@@ -67,7 +71,8 @@ scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částec
 ```bash
 cd agent && python3 -m unittest discover -s tests      # 35 testů (falešná Ollama, falešný mikrofon/Vosk)
 cd tvurce && go test ./... && for o in linux darwin windows; do GOOS=$o go vet ./...; done
-tvurce/build.sh /tmp/out                                # Windows .exe, macOS universal .app (zip), Linux
+tvurce/build.sh /tmp/out                                # Windows .exe, Linux, macOS (jen záložní verze v prohlížeči)
+tvurce/build-mac.sh /tmp/out                            # skutečná macOS aplikace (okno), jen na macOS; v CI: vstup jen_mac
 nix eval .#packages.x86_64-linux.portable.drvPath       # obraz; .#iso, .#golem, .#tvurce podobně
 shellcheck installer/golem-instalace.sh scripts/vydat.sh tvurce/build.sh
 ```
@@ -94,6 +99,10 @@ konfigurace (ISO, přenosný obraz včetně mac-t2, příklady CPU/NVIDIA/AMD) s
    `/usr/libexec/authopen` (`openRaw` v `disks_darwin.go`, předání popisovače v `fdpass_unix.go`,
    testováno jen s napodobeninou authopen na Linuxu) a teprve pak ukáže návod. **Neověřeno na Macu.**
    Když ani to nepomůže: spouštět zapisovač přes Terminál (sudo) nebo aplikaci podepsat.
+   Nativní okno macOS (`tvurce/mac`): v CI na macOS runneru prošlo `--self-test` (okno načte stránku
+   enginu, ping 200, ad-hoc podpis platný). **Na skutečné Catalině 10.15 neověřeno.** Zbývá: zařadit
+   macOS aplikaci do vydání (dosud jen artefakt `golem-tvurce-macos` přes vstup `jen_mac`; v `stahnout/`
+   je pořád záložní verze v prohlížeči) a udělat okno i pro Windows (WebView2, knihovna go-webview2).
 4. Odladit práh probouzecího slova (`wake_confidence`) a falešné poplachy.
 
 ## Plán dalšího vývoje

@@ -79,12 +79,17 @@ bein.cz/golem/
 7. Na Macu s procesorem Intel zkopíruje ovladače Wi-Fi a Bluetooth z macOS na EFI oddíl.
    Potřebují je Macy s čipem T2 a kvůli licenci Apple nesmí být v obrazu.
 
-Ovládá se v prohlížeči: aplikace spustí lokální stránku na `127.0.0.1`, chráněnou náhodným
-tokenem, aby ji nemohl zneužít jiný web. Je napsaná v Go jen se standardní knihovnou.
+Rozhraní je webová stránka na `127.0.0.1`, chráněná náhodným tokenem, aby ji nemohl zneužít jiný
+web. Engine je napsaný v Go jen se standardní knihovnou.
 
-Ukončení: tlačítkem „Zavřít Golem Tvůrce“ (na obrazovce Hotovo i Chyba). Když zavřeš jen okno
-prohlížeče, aplikace se sama ukončí asi za 5 minut (okno se jí každých 15 s hlásí přes
-`/api/ping`; parametr `-necinnost` lhůtu mění). Během zápisu na disk se nikdy sama neukončí.
+- **macOS:** skutečná aplikace s vlastním oknem, ikonou v Docku a nabídkou (`tvurce/mac/`, Swift +
+  WKWebView). Okno spustí engine (`golem-tvurce -okno`), zobrazí jeho stránku a při zavření ho
+  ukončí. Při běžícím stahování nebo zápisu se před zavřením zeptá. Cizí odkazy otevře v prohlížeči.
+  Sestavuje se na macOS (`tvurce/build-mac.sh`, v CI vstup `jen_mac`), podepsaná je ad-hoc.
+- **Windows a Linux:** engine otevře stránku ve výchozím prohlížeči. Ukončí ho tlačítko „Zavřít
+  Golem Tvůrce“ (obrazovka Hotovo i Chyba). Když zavřeš jen okno prohlížeče, ukončí se sám asi za
+  5 minut (okno se hlásí přes `/api/ping`, parametr `-necinnost` lhůtu mění). Při zápisu na disk
+  se nikdy sám neukončí.
 
 **Přenosný systém (`nix/portable.nix`):**
 - UEFI, zavaděč systemd-boot bez zápisu do NVRAM cizích počítačů. Při prvním startu se oddíl roztáhne na celé SSD.
