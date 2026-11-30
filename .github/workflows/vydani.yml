@@ -277,6 +277,9 @@ jobs:
           m["aplikace"] = {"sestaveni": os.environ["GITHUB_SHA"][:7], "soubory": soubory}
           json.dump(m, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
           PY
+          # Odkazy na web.css a web.js dostanou číslo sestavení (jinak by návštěvníci dostali nové HTML
+          # se starým stylem z mezipaměti prohlížeče, server drží CSS a JS 4 hodiny).
+          python3 scripts/oznacit-web.py dist/golem "${GITHUB_SHA::7}"
 
       - name: Zkontrolovat vydání (obraz podle manifestu, aplikace, web)
         run: |
@@ -321,7 +324,10 @@ jobs:
               if not os.path.isfile(os.path.join(root, f)):
                   sys.exit(f"Chybí {f}")
               a = hashlib.sha256(open(os.path.join(root, f), "rb").read()).hexdigest()
-              b = hashlib.sha256(open(os.path.join("web", f), "rb").read()).hexdigest()
+              zdroj = open(os.path.join("web", f), "rb").read()
+              if f == "index.html":  # po označení číslem sestavení (scripts/oznacit-web.py)
+                  zdroj = zdroj.replace(b"__SESTAVENI__", os.environ["GITHUB_SHA"][:7].encode())
+              b = hashlib.sha256(zdroj).hexdigest()
               if a != b:
                   sys.exit(f"{f} na serveru by nebyl z aktuálního kódu")
           # Všechno, na co se web odkazuje (obrázky, písma, demo, design systém), musí ve vydání být.
@@ -334,6 +340,11 @@ jobs:
           for r in sorted(refs):
               if not os.path.isfile(os.path.join(root, r)):
                   sys.exit(f"Web odkazuje na {r}, ve vydání ale není")
+          for f in ("index.html", "styleguide.html"):
+              if "__SESTAVENI__" in open(os.path.join(root, f), encoding="utf-8").read():
+                  sys.exit(f"{f}: odkazy na CSS a JS nemají číslo sestavení")
+          if f"web.css?v={os.environ['GITHUB_SHA'][:7]}" not in html.replace("__SESTAVENI__", os.environ["GITHUB_SHA"][:7]):
+              sys.exit("index.html neodkazuje na web.css s číslem sestavení")
           print("web ok,", len(refs), "odkazovaných souborů")
           PY
 

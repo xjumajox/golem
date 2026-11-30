@@ -73,6 +73,8 @@ tvurce/build.sh "$dist/stahnout"
 
 echo "» Kopíruji web…"
 cp -r web/. "$dist/"
+# Odkazy na CSS a JS dostanou číslo sestavení (server drží soubory v mezipaměti několik hodin).
+python3 scripts/oznacit-web.py "$dist" "$(git rev-parse HEAD 2>/dev/null | cut -c1-7 | grep . || date +%s)"
 
 cat <<EOT
 

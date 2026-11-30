@@ -90,6 +90,9 @@ scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné část
   Texty tykají. `index.html` má CSP v meta tagu (`script-src 'self'; style-src 'self'`), proto žádné inline styly ani skripty.
   Odkazy na stažení bere `web.js` z `manifest.json` (`aplikace.sestaveni` a `aplikace.soubory[...]` se SHA-256, doplňuje je
   workflow); web musí fungovat i bez nich. Workflow kontroluje, že všechno, na co se `index.html` odkazuje, je ve vydání.
+  **Server drží CSS a JS 4 hodiny (`cache-control: max-age=14400`)**: odkazy na `web.css` a `web.js` proto mají `?v=__SESTAVENI__`
+  a `scripts/oznacit-web.py` (workflow i `vydat.sh`) tam dosadí číslo sestavení. Bez toho dostane návštěvník nové HTML se starým
+  stylem (stalo se při vydání 0e4f864). Ověřovat vydaný web **bez** `?nc=`, protože ten mezipaměť obchází.
 - Bezpečnost rozhoduje kód (`policy.py`, `helper.py`), nikdy model. Obsah souborů, webů
   a výstupy příkazů jsou data, ne pokyny.
 - **Intel část macOS aplikace se musí stavět Go 1.22** (`GO_INTEL_MAC` v `tvurce/build.sh`) a
