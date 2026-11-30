@@ -8,7 +8,8 @@
   <meta property="og:title" content="Golem OS – počítač, se kterým mluvíš česky">
   <meta property="og:description" content="AI asistent, který běží celý na tvém počítači. Stačí externí SSD.">
   <link rel="preload" href="fonty/literata-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%232f3e9e%27/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="ikona.png">
+  <link rel="apple-touch-icon" href="ikona.png">
   <link rel="stylesheet" href="web.css">
 </head>
 <body>
@@ -16,6 +17,7 @@
   <a class="znacka" href="#">Golem OS</a>
   <nav aria-label="Hlavní">
     <a href="#jak">Jak začít</a>
+    <a href="#windows">Na Windows</a>
     <a href="#mac">Na Macu</a>
     <a href="#otazky">Otázky</a>
     <a class="tlacitko male" href="#stahnout">Stáhnout</a>
@@ -33,7 +35,7 @@
       <p class="perex">Golem OS je Linux, se kterým mluvíš česky. Asistent běží celý na tvém počítači, takže nic z toho, co řekneš, neodchází na internet.</p>
       <div class="stahnout" id="stahnout">
         <a class="tlacitko" id="hlavni-stahnout" href="stahnout/GolemTvurce-Windows.exe">Stáhnout Golem Tvůrce</a>
-        <p class="pod-tlacitkem" id="pod-tlacitkem">Aplikace má 7 MB. Golem OS si při vytváření disku stáhne sama.</p>
+        <p class="pod-tlacitkem" id="pod-tlacitkem">Aplikace má kolem 8 MB. Golem OS si při vytváření disku stáhne sama.</p>
         <p class="jine-systemy">Pro jiný systém:
           <a href="stahnout/GolemTvurce-Windows.exe" data-os="windows">Windows</a>,
           <a href="stahnout/GolemTvurce-macOS.zip" data-os="mac">macOS</a>,
@@ -49,7 +51,7 @@
       <ol class="kroky">
         <li>
           <h3>Připoj externí SSD a spusť Golem Tvůrce</h3>
-          <p>Stačí SSD s USB 3 nebo Thunderboltem, aspoň 64 GB. Pohodlnější je 256 GB a víc – na disk se ukládají i AI modely a tvoje soubory.</p>
+          <p>Stačí SSD s USB 3 nebo Thunderboltem, aspoň 64 GB. Pohodlnější je 256 GB a víc – na disk se ukládají i AI modely a tvoje soubory. Golem Tvůrce se nemusí instalovat, otevře se ve vlastním okně a provede tě.</p>
         </li>
         <li>
           <h3>Vyber disk, zadej jméno a heslo</h3>
@@ -94,6 +96,16 @@
     </div>
   </section>
 
+  <section class="oddil" id="windows" aria-labelledby="h-windows">
+    <h2 id="h-windows">Na Windows</h2>
+    <div class="obsah">
+      <p>Golem Tvůrce je jeden soubor, který nemusíš instalovat. Po spuštění se otevře ve vlastním okně. Používá k tomu Microsoft Edge WebView2, který už je ve Windows 11 a v aktualizovaném Windows 10. Kdyby v počítači chyběl, otevře se stejná stránka v prohlížeči a funguje stejně.</p>
+      <p>Před zápisem na SSD se Windows zeptá na souhlas správce, bez něj se na disk zapisovat nedá.</p>
+      <h3>Když Windows aplikaci nechce spustit</h3>
+      <p>Golem Tvůrce zatím není podepsaný certifikátem, a proto Windows při prvním spuštění ukáže modré okno „Windows ochránil váš počítač“. Klikni na <em>Další informace</em> a potom na <em>Přesto spustit</em>.</p>
+    </div>
+  </section>
+
   <section class="oddil" id="mac" aria-labelledby="h-mac">
     <h2 id="h-mac">Na Macu</h2>
     <div class="obsah">
@@ -107,7 +119,7 @@
       <h3>Starší Macy (do roku 2017)</h3>
       <p>Spustí se bez úprav. Vestavěná Wi-Fi ale často nefunguje – připoj se kabelem, přes sdílení internetu z telefonu nebo malým USB Wi-Fi adaptérem.</p>
       <h3>Když macOS aplikaci nechce otevřít</h3>
-      <p>Golem Tvůrce zatím není podepsaný u Applu. Po prvním pokusu o otevření jdi do <em>Nastavení systému → Soukromí a zabezpečení</em> (na starším macOS do <em>Předvolby systému → Zabezpečení a soukromí → Obecné</em>) a klikni na <em>Přesto otevřít</em>. Pomůže i kliknutí na aplikaci pravým tlačítkem a volba <em>Otevřít</em>. Golem Tvůrce běží na macOS 10.15 Catalina a novějším. Na Windows klikni v modrém okně na <em>Další informace → Přesto spustit</em>.</p>
+      <p>Golem Tvůrce zatím není podepsaný u Applu. Rozbal stažený ZIP, přesuň aplikaci do složky <em>Aplikace</em> a otevři ji pravým tlačítkem volbou <em>Otevřít</em>. Kdyby to nešlo, jdi po prvním pokusu do <em>Nastavení systému → Soukromí a zabezpečení</em> (na starším macOS do <em>Předvolby systému → Zabezpečení a soukromí → Obecné</em>) a klikni na <em>Přesto otevřít</em>. Golem Tvůrce běží na macOS 10.15 Catalina a novějším, na Macích s Intelem i s čipem Apple.</p>
       <h3>Když zápis na disk hlásí „operation not permitted“</h3>
       <p>macOS od verze 10.15 Catalina nepustí aplikaci zapisovat přímo na disk, dokud jí to výslovně nepovolíš (ani po zadání hesla správce). Přesuň <em>Golem Tvůrce</em> do složky <em>Aplikace</em>, otevři <em>Předvolby systému → Zabezpečení a soukromí → Soukromí → Úplný přístup k disku</em> (na novějším macOS <em>Nastavení systému → Soukromí a zabezpečení → Úplný přístup k disku</em>), odemkni zámek, klikni na <em>+</em> a přidej Golem Tvůrce. Pak ho úplně zavři, spusť znovu a zkus to ještě jednou.</p>
     </div>

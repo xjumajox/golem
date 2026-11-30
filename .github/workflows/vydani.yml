@@ -1,25 +1,28 @@
 # Sestaví obraz Golem OS, aplikace Golem Tvůrce a web; volitelně nahraje na bein.cz přes FTP.
 # Spuštění: záložka Actions → „Vydání Golem OS“ → Run workflow (nebo push značky v*).
 #
-# Dva režimy:
-#   • běžný (prevzit_beh prázdné): sestaví všechno od nuly (trvá hodiny), volitelně nahraje;
-#   • jen nahrání (prevzit_beh = ID dřívějšího běhu): nic se nesestavuje, vezme se hotový
-#     artefakt golem-web z toho běhu, zkontroluje se podle manifestu a nahraje se na server;
-#   • jen aplikace pro macOS (jen_mac): na macOS runneru sestaví nativní okno aplikace s enginem
-#     a uloží ho jako artefakt golem-tvurce-macos. Linux se nesestavuje, nic se nenahrává;
-#   • jen aplikace pro Windows (jen_win): na Windows runneru sestaví Golem Tvůrce s oknem (WebView2),
-#     zkontroluje ikonu, verzi a okno a uloží ho jako artefakt golem-tvurce-windows.
+# Aplikace Golem Tvůrce pro Windows a macOS se staví a zkouší na vlastních strojích (Windows
+# a macOS runner: okno, ikona, verze) a do vydání jdou právě tyto otestované soubory.
+#
+# Režimy:
+#   • běžný (prevzit_beh prázdné): sestaví všechno od nuly (obraz trvá hodiny);
+#   • bez sestavování obrazu (prevzit_beh = ID dřívějšího běhu): obraz a manifest se vezmou z jeho
+#     artefaktu golem-web, aplikace a web se obnoví z aktuálního kódu;
+#   • jen aplikace pro macOS (jen_mac) / jen pro Windows (jen_win): sestaví a zkontroluje jednu
+#     aplikaci a uloží ji jako artefakt (golem-tvurce-macos, golem-tvurce-windows). Nic dalšího.
+# Na server se nahrává jen s volbou „nahrat“ (u prevzit_beh taky). Bez ní se vydání jen připraví
+# a uloží jako artefakt golem-web, takže se dá zkontrolovat před nahráním.
 name: Vydání Golem OS
 
 on:
   workflow_dispatch:
     inputs:
       nahrat:
-        description: "Nahrát na server po sestavení (potřebuje tajemství FTP_SERVER, FTP_USER, FTP_PASS)"
+        description: "Nahrát na server (potřebuje tajemství FTP_SERVER, FTP_USER, FTP_PASS). Bez zaškrtnutí se vydání jen připraví a uloží jako artefakt."
         type: boolean
         default: false
       prevzit_beh:
-        description: "JEN NAHRÁNÍ BEZ SESTAVOVÁNÍ: ID dřívějšího běhu s artefaktem golem-web (číslo na konci adresy běhu). Nahrává se vždy. Nechte prázdné pro běžné sestavení."
+        description: "BEZ SESTAVOVÁNÍ OBRAZU: ID dřívějšího běhu s artefaktem golem-web (číslo na konci adresy běhu). Obraz a manifest se vezmou z něj, aplikace a web se obnoví z aktuálního kódu. Nechte prázdné pro běžné sestavení."
         type: string
         default: ""
       jen_mac:
@@ -39,7 +42,7 @@ permissions:
 
 jobs:
   mac-aplikace:
-    if: ${{ inputs.jen_mac }}
+    if: ${{ !inputs.jen_win }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -62,7 +65,7 @@ jobs:
           retention-days: 14
 
   win-aplikace:
-    if: ${{ inputs.jen_win }}
+    if: ${{ !inputs.jen_mac }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -117,13 +120,18 @@ jobs:
           retention-days: 14
 
   vydani:
+    needs: [mac-aplikace, win-aplikace]
     if: ${{ !inputs.jen_mac && !inputs.jen_win }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
-      # --- Sestavení (přeskočí se, když se přebírá hotový artefakt) ---------------------
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      # --- Sestavení obrazu (přeskočí se, když se přebírá hotový artefakt) ----------------
       - name: Uvolnit místo na disku
         if: ${{ !inputs.prevzit_beh }}
         run: |
@@ -144,11 +152,6 @@ jobs:
             experimental-features = nix-command flakes
             system-features = nixos-test benchmark big-parallel kvm
 
-      - uses: actions/setup-go@v5
-        if: ${{ !inputs.prevzit_beh }}
-        with:
-          go-version: "1.24"
-
       - name: Testy (agent i Golem Tvůrce)
         if: ${{ !inputs.prevzit_beh }}
         run: |
@@ -161,16 +164,8 @@ jobs:
           sudo apt-get install -y pigz
           scripts/vydat.sh
 
-      - name: Uložit jako artefakt
-        if: ${{ !inputs.prevzit_beh }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: golem-web
-          path: dist/golem
-          retention-days: 7
-
-      # --- Převzetí hotového vydání z dřívějšího běhu --------------------------------
-      - name: Stáhnout hotový artefakt z dřívějšího běhu
+      # --- Převzetí obrazu z dřívějšího běhu; aplikace a web z aktuálního kódu ------------
+      - name: Stáhnout obraz a manifest z dřívějšího běhu
         if: ${{ inputs.prevzit_beh }}
         uses: actions/download-artifact@v4
         with:
@@ -179,12 +174,32 @@ jobs:
           run-id: ${{ inputs.prevzit_beh }}
           github-token: ${{ github.token }}
 
-      # --- Kontrola a nahrání ------------------------------------------------------------
-      - name: Zkontrolovat obsah podle manifestu
-        if: ${{ inputs.nahrat || inputs.prevzit_beh }}
+      - name: Obnovit web a Tvůrce pro Linux z aktuálního kódu
+        if: ${{ inputs.prevzit_beh }}
+        run: |
+          cp -r web/. dist/golem/
+          mkdir -p dist/golem/stahnout
+          cd tvurce
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../dist/golem/stahnout/golem-tvurce-linux .
+
+      # --- Otestované aplikace pro Windows a macOS (z jejich vlastních úloh) ---------------
+      - name: Přidat aplikaci pro Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: golem-tvurce-windows
+          path: dist/golem/stahnout
+
+      - name: Přidat aplikaci pro macOS
+        uses: actions/download-artifact@v4
+        with:
+          name: golem-tvurce-macos
+          path: dist/golem/stahnout
+
+      # --- Kontrola ----------------------------------------------------------------------------
+      - name: Zkontrolovat vydání (obraz podle manifestu, aplikace, web)
         run: |
           python3 - <<'PY'
-          import hashlib, json, os, sys
+          import hashlib, json, os, sys, zipfile
           root = "dist/golem"
           m = json.load(open(os.path.join(root, "manifest.json"), encoding="utf-8"))
           print("verze", m["verze"], "| částí:", len(m["obraz"]["casti"]))
@@ -199,15 +214,43 @@ jobs:
               if h.hexdigest() != c["sha256"]:
                   sys.exit(f"Nesedí kontrolní součet: {c['url']}")
               print("ok", c["url"])
+
+          # Aplikace: správný typ souboru a rozumná velikost. Nahrávání ve složce stahnout/ maže
+          # staré soubory, proto se tu hlídá, že tam jsou všechny tři.
+          magic = {"GolemTvurce-Windows.exe": b"MZ", "GolemTvurce-macOS.zip": b"PK", "golem-tvurce-linux": b"\x7fELF"}
+          for name, mg in magic.items():
+              p = os.path.join(root, "stahnout", name)
+              if not os.path.isfile(p) or os.path.getsize(p) < 1_000_000:
+                  sys.exit(f"Chybí nebo je příliš malý: stahnout/{name}")
+              with open(p, "rb") as f:
+                  if f.read(len(mg)) != mg:
+                      sys.exit(f"stahnout/{name} nemá správný typ souboru")
+              print("ok", f"stahnout/{name}", os.path.getsize(p), "B")
+          names = zipfile.ZipFile(os.path.join(root, "stahnout", "GolemTvurce-macOS.zip")).namelist()
+          if not any(n.endswith("Contents/MacOS/GolemTvurce") for n in names):
+              sys.exit("macOS ZIP není aplikace s oknem (chybí Contents/MacOS/GolemTvurce)")
+
+          # Web: musí být z aktuálního kódu.
           for f in ("index.html", "web.css", "web.js"):
               if not os.path.isfile(os.path.join(root, f)):
                   sys.exit(f"Chybí {f}")
-          if not os.listdir(os.path.join(root, "stahnout")):
-              sys.exit("Složka stahnout je prázdná")
+              a = hashlib.sha256(open(os.path.join(root, f), "rb").read()).hexdigest()
+              b = hashlib.sha256(open(os.path.join("web", f), "rb").read()).hexdigest()
+              if a != b:
+                  sys.exit(f"{f} na serveru by nebyl z aktuálního kódu")
+          print("web ok")
           PY
 
+      - name: Uložit jako artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: golem-web
+          path: dist/golem
+          retention-days: 7
+
+      # --- Nahrání na server (jen s volbou „nahrat“) ------------------------------------------
       - name: Nahrát na bein.cz
-        if: ${{ inputs.nahrat || inputs.prevzit_beh }}
+        if: ${{ inputs.nahrat }}
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USER: ${{ secrets.FTP_USER }}

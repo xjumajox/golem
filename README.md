@@ -121,11 +121,21 @@ web. Engine je napsaný v Go jen se standardní knihovnou.
 ### Vydání nové verze na bein.cz/golem
 
 Možnost A: **GitHub Actions** (doporučuji). Repozitář nahraj na GitHub a spusť workflow
-„Vydání Golem OS“. Sestaví obraz (ve virtuálním stroji s KVM), aplikace i web a výsledek
-uloží jako artefakt. Pokud nastavíš tajemství `FTP_SERVER`, `FTP_USER` a `FTP_PASS`,
-rovnou ho nahraje (manifest až nakonec). FTP účet musí mířit přímo do složky `bein.cz/golem/`,
+„Vydání Golem OS“. Aplikace Golem Tvůrce pro Windows a macOS se staví a zkoušejí na vlastních
+strojích (Windows a macOS runner: okno, ikona, verze) a do vydání jdou právě tyto otestované
+soubory. Linuxový stroj sestaví obraz (ve virtuálním stroji s KVM), Tvůrce pro Linux a web.
+Výsledek se uloží jako artefakt `golem-web` a zkontroluje (obraz podle manifestu, typ a velikost
+aplikací, shoda webu s kódem). Na server se nahraje jen s volbou **nahrat** (tajemství `FTP_SERVER`,
+`FTP_USER`, `FTP_PASS`; manifest až nakonec). FTP účet musí mířit přímo do složky `bein.cz/golem/`,
 nahrává se do jeho kořene. Mazání se týká jen složek `obraz/` a `stahnout/`, jiné soubory
 v kořeni (třeba `.htaccess`) zůstanou.
+
+Další volby workflow:
+- **prevzit_beh** (ID dřívějšího běhu): obraz a manifest se vezmou z jeho artefaktu `golem-web`
+  a obraz se nesestavuje (ušetří hodiny). Aplikace a web se obnoví z aktuálního kódu. Doporučený
+  postup: nejdřív zkušební běh bez volby `nahrat`, zkontrolovat artefakt, pak stejný běh s `nahrat`.
+- **jen_mac**, **jen_win**: sestaví a zkontroluje jen jednu aplikaci a uloží ji jako artefakt
+  (`golem-tvurce-macos`, `golem-tvurce-windows`), nic dalšího.
 
 Možnost B: **vlastní Linux s Nixem a KVM**:
 ```bash

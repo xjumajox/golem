@@ -44,7 +44,10 @@ tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0
   vendor/                    go-webview2, go-winloader, x/sys (sestavení i Nix bez sítě)
 web/                         web pro bein.cz/golem (Literata, paleta mlha/kámen/hlína/šém/plamen)
 scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částech, manifest, aplikace, web)
-.github/workflows/vydani.yml vydání na GitHub Actions (KVM), volitelně FTP (tajemství FTP_SERVER/FTP_USER/FTP_PASS; účet míří přímo do bein.cz/golem/, nahrává se do jeho kořene)
+.github/workflows/vydani.yml vydání na GitHub Actions: úlohy mac-aplikace (macOS) a win-aplikace (Windows) staví a zkouší
+                             aplikace, úloha vydani (Linux, KVM) sestaví obraz a složí vydání; FTP jen s volbou `nahrat`
+                             (tajemství FTP_SERVER/FTP_USER/FTP_PASS; účet míří přímo do bein.cz/golem/, nahrává se do
+                             jeho kořene); `prevzit_beh` = obraz z dřívějšího běhu bez sestavování
 ```
 
 ## Důležité invarianty (nerozbít)

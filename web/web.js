@@ -77,7 +77,7 @@
     .then((m) => {
       const gb = (n) => (n / 1e9).toFixed(1).replace(".", ",") + " GB";
       if (!mobil) {
-        pod.textContent = `Aplikace má 7 MB. Golem OS ${m.verze} (${gb(m.obraz.velikost)}) si stáhne sama při vytváření disku.`;
+        pod.textContent = `Aplikace má kolem 8 MB. Golem OS ${m.verze} (${gb(m.obraz.velikost)}) si stáhne sama při vytváření disku.`;
       }
       const datum = m.datum ? new Date(m.datum).toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" }) : "";
       document.getElementById("verze-info").textContent =

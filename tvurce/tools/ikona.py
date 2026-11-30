@@ -2,6 +2,7 @@
 """Vyrobí ikony aplikace z mac/ikona-original.png:
   • mac/ikona.png  – 1024×1024, průhledné rohy, stín (macOS)
   • win/ikona.ico  – 256…16 px (Windows)
+  • ../web/ikona.png – 192 px (favicon webu)
 
     python3 tools/ikona.py
 
@@ -45,6 +46,11 @@ os.makedirs(os.path.dirname(win_dst), exist_ok=True)
 icon_art.resize((256, 256), Image.LANCZOS).save(
     win_dst, format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (24, 24), (16, 16)])
 print("zapsáno", os.path.normpath(win_dst))
+
+# Web: favicon a ikona pro záložky (bez okraje, ať je v záložce co nejvíc vidět).
+web_dst = os.path.join(here, "..", "..", "web", "ikona.png")
+icon_art.resize((192, 192), Image.LANCZOS).save(web_dst, optimize=True)
+print("zapsáno", os.path.normpath(web_dst))
 
 canvas = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
 shadow = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
