@@ -54,7 +54,7 @@ func setupBlock(s *Setup) ([]byte, error) {
 	return b, nil
 }
 
-// Job je úloha pro zapisovač (běží s právy správce).
+// Job je úloha pro zapisovač (běží s právy správce, na macOS přímo v aplikaci se svolením authopen).
 type Job struct {
 	Image        string `json:"obraz"`
 	Compression  string `json:"komprese"`
@@ -109,6 +109,7 @@ func readJob(path string) (*Job, error) {
 
 // runJob provede zápis a průběh hlásí do souboru. Vrací chybu i v souboru průběhu.
 func runJob(j *Job) error {
+	defer releaseDisk()
 	pw := &progressWriter{path: j.ProgressFile}
 	err := writeImage(j, pw)
 	if err != nil {
@@ -122,7 +123,7 @@ func runJob(j *Job) error {
 func writeImage(j *Job, pw *progressWriter) error {
 	pw.set(Progress{Phase: "priprava", Message: "Připravuji disk"}, true)
 
-	// Kontroly znovu tady, s právy správce: disk musí pořád existovat, mít stejnou
+	// Kontroly znovu tady, až u zapisovače: disk musí pořád existovat, mít stejnou
 	// velikost jako v okamžiku výběru a nesmí to být systémový disk.
 	d, err := findDisk(j.DiskID)
 	if err != nil {

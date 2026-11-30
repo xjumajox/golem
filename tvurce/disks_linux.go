@@ -126,4 +126,6 @@ func finishDisk(d *Disk) error {
 
 func copyMacFirmware(d *Disk, log func(string)) error { return nil }
 
+func releaseDisk() {}
+
 func macFirmwareAvailable() bool { return false }

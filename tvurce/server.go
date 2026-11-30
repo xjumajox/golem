@@ -344,7 +344,7 @@ func (s *server) work(ctx context.Context, m *Manifest, d *Disk, req *createReq)
 	defer os.Remove(setupPath)
 	s.setProgress(Progress{Phase: "priprava", Message: "Čekám na oprávnění správce"})
 
-	// 3) Zápis s právy správce; průběh čteme ze souboru
+	// 3) Zápis (Windows a Linux s právy správce, macOS přes authopen); průběh čteme ze souboru
 	done := make(chan error, 1)
 	go func() { done <- runElevated(job, jobPath) }()
 	ticker := time.NewTicker(400 * time.Millisecond)

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"syscall"
 )
 
@@ -112,10 +113,19 @@ func prepareDisk(d *Disk) error {
 // authopen je systémový nástroj Applu, který otevře zařízení a předá nám otevřený soubor.
 const authopenPath = "/usr/libexec/authopen"
 
-// openRaw otevře surové zařízení. macOS od verze 10.15 nepustí náš vlastní proces na /dev/rdiskN
-// ani jako roota („operation not permitted“, EPERM). Systémovému authopen to ale dovolí, proto
-// při EPERM zkusíme otevřít přes něj a převezmeme otevřený popisovač (viz openViaHelper).
+// openRaw otevře zařízení. Surový disk (/dev/…) otevírá přes authopen: ten se sám zeptá na heslo
+// správce a macOS ho k disku pustí, i když vlastní proces ne („operation not permitted“).
+// Tak to dělá i Raspberry Pi Imager. authopen spouštíme přímo z aplikace, takže se na zápis
+// vztahuje povolení, které uživatel aplikaci dal (Úplný přístup k disku). Obyčejný soubor
+// (zkušební „disk“) a proces běžící jako root otevíráme napřímo, authopen je až záloha.
 func openRaw(path string, flag int) (*os.File, error) {
+	if os.Geteuid() != 0 && strings.HasPrefix(path, "/dev/") {
+		f, err := openViaHelper(authopenPath, path, flag)
+		if err != nil && isCanceled(err) {
+			return nil, errCanceled
+		}
+		return f, err
+	}
 	f, err := os.OpenFile(path, flag, 0)
 	if err == nil || !errors.Is(err, syscall.EPERM) {
 		return f, err
@@ -127,6 +137,24 @@ func openRaw(path string, flag int) (*os.File, error) {
 	return af, nil
 }
 
+// isCanceled: uživatel v okně s heslem zvolil „Zrušit“ (chyba -60006, errAuthorizationCanceled).
+func isCanceled(err error) bool {
+	s := strings.ToLower(err.Error())
+	return strings.Contains(s, "-60006") || strings.Contains(s, "cancel")
+}
+
+func isPermission(err error) bool {
+	return errors.Is(err, syscall.EPERM) || strings.Contains(strings.ToLower(err.Error()), "not permitted")
+}
+
+// Zápisový popisovač získaný přes authopen si necháme i na kontrolní čtení. Surový disk se
+// nekešuje, takže čtení tím samým popisovačem zápis opravdu ověří, a uživatel nemusí zadávat
+// heslo podruhé.
+var (
+	rwMu    sync.Mutex
+	rwCache *os.File
+)
+
 // openDiskWrite otevře surový disk k zápisu. Když ani authopen nepomůže, je to skoro jistě
 // chybějící Úplný přístup k disku – uživateli k tomu dáme návod, samotná hláška mu nic neřekne.
 func openDiskWrite(d *Disk) (*os.File, error) {
@@ -136,16 +164,48 @@ func openDiskWrite(d *Disk) (*os.File, error) {
 		// ať uživateli nezůstane „zmizelý“ (zatím se na něj nic nezapsalo).
 		exec.Command("diskutil", "mountDisk", "/dev/"+d.ID).Run()
 	}
-	if errors.Is(err, syscall.EPERM) {
+	if err == nil {
+		if !isTest(d) {
+			if c, derr := dupFile(f); derr == nil {
+				rwMu.Lock()
+				rwCache = c
+				rwMu.Unlock()
+			}
+		}
+		return f, nil
+	}
+	if errors.Is(err, errCanceled) {
+		return nil, err
+	}
+	if isPermission(err) {
 		return nil, fmt.Errorf("macOS nepustilo Golem Tvůrce zapisovat na disk (%v). "+
 			"Povol mu Úplný přístup k disku: přesuň Golem Tvůrce do složky Aplikace, otevři "+
 			"Předvolby systému → Zabezpečení a soukromí → Soukromí → Úplný přístup k disku "+
 			"(na novějším macOS Nastavení systému → Soukromí a zabezpečení), odemkni zámek, "+
 			"klikni na + a přidej Golem Tvůrce. Pak ho úplně zavři, spusť znovu a zkus to ještě jednou", err)
 	}
-	return f, err
+	return nil, err
 }
-func openDiskRead(d *Disk) (*os.File, error) { return openRaw(d.Path, os.O_RDONLY) }
+
+func openDiskRead(d *Disk) (*os.File, error) {
+	rwMu.Lock()
+	c := rwCache
+	rwMu.Unlock()
+	if c != nil {
+		return dupFile(c)
+	}
+	return openRaw(d.Path, os.O_RDONLY)
+}
+
+// releaseDisk zavře popisovač disku, který si zapisovač nechal na kontrolní čtení.
+func releaseDisk() {
+	rwMu.Lock()
+	defer rwMu.Unlock()
+	if rwCache != nil {
+		rwCache.Close()
+		rwCache = nil
+	}
+}
 
 func finishDisk(d *Disk) error {
 	if isTest(d) {

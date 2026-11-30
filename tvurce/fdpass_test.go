@@ -86,3 +86,24 @@ func TestOpenViaHelperDeniedGivesReason(t *testing.T) {
 		t.Fatalf("chyba má obsahovat důvod %q, je: %v", want, err)
 	}
 }
+
+func TestDupFileIsIndependent(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "disk.img")
+	if err := os.WriteFile(target, []byte("abcdef"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(target, os.O_RDWR, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := dupFile(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Close() // zavření originálu nesmí zavřít kopii
+	defer g.Close()
+	got := make([]byte, 3)
+	if _, err := g.ReadAt(got, 2); err != nil || string(got) != "cde" {
+		t.Fatalf("čtení přes kopii: %q %v", got, err)
+	}
+}

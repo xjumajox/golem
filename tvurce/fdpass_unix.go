@@ -78,3 +78,13 @@ func openViaHelper(helper, path string, flag int) (*os.File, error) {
 	}
 	return nil, fmt.Errorf("%s: %s", helper, reason)
 }
+
+// dupFile vrátí nezávislý popisovač na tentýž otevřený soubor (zavření jednoho druhý neruší).
+func dupFile(f *os.File) (*os.File, error) {
+	fd, err := syscall.Dup(int(f.Fd()))
+	if err != nil {
+		return nil, err
+	}
+	syscall.CloseOnExec(fd)
+	return os.NewFile(uintptr(fd), f.Name()), nil
+}

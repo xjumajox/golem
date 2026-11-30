@@ -4,39 +4,18 @@ package main
 
 import (
 	"errors"
-	"os"
 	"os/exec"
-	"strings"
 )
 
 var errCanceled = errors.New("zrušeno – bez hesla správce nelze na disk zapsat")
 
-func shQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
-
-func appleQuote(s string) string {
-	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
-}
-
-// runElevated spustí zapisovač s právy správce (macOS se zeptá na heslo) a počká na konec.
+// runElevated na macOS zapisuje přímo v tomto procesu, jako běžný uživatel. Právo otevřít surový
+// disk si vyžádá systémový authopen (viz openRaw): sám se zeptá na heslo správce a otevřený disk
+// nám předá. Dřívější spuštění zapisovače přes osascript („with administrator privileges“) nešlo:
+// macOS ho spouští mimo naši aplikaci, takže se na něj nevztahovalo povolení Úplného přístupu
+// k disku, které uživatel aplikaci dal, a zápis končil „operation not permitted“.
 func runElevated(job *Job, jobPath string) error {
-	if os.Geteuid() == 0 {
-		return runJob(job)
-	}
-	exe, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	cmd := shQuote(exe) + " zapis -uloha " + shQuote(jobPath)
-	script := "do shell script " + appleQuote(cmd) + " with administrator privileges with prompt " +
-		appleQuote("Golem Tvůrce potřebuje heslo správce, aby mohl zapsat Golem OS na vybraný disk.")
-	out, err := exec.Command("osascript", "-e", script).CombinedOutput()
-	if err != nil {
-		if strings.Contains(string(out), "-128") {
-			return errCanceled
-		}
-		return errors.New(strings.TrimSpace(string(out)))
-	}
-	return nil
+	return runJob(job)
 }
 
 func openBrowser(url string) { exec.Command("open", url).Start() }

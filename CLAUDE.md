@@ -33,7 +33,7 @@ agent/golem/                 agent v Pythonu (jen stdlib + vosk):
   helper.py                  golem-helper (root přes sudo NOPASSWD, jen 5 operací, validace vstupů)
 tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0.0.1 s tokenem,
                              manifest, stahování po částech s navázáním, zápis s povýšením práv
-                             (UAC/osascript/pkexec), kontrola čtením zpět, Mac firmware Wi-Fi
+                             (UAC/authopen/pkexec), kontrola čtením zpět, Mac firmware Wi-Fi
   mac/                       nativní okno pro macOS (Swift, WKWebView): main.swift, Info.plist, ikona
                              (ikona-original.png → tools/ikona.py → ikona.png); spouští engine `-okno`
   build-mac.sh               sestaví .app (okno + engine, universal, ad-hoc podpis, --self-test), jen na macOS
@@ -73,8 +73,8 @@ scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částec
   (Intel část macOS). Cizí nástroje se při sestavení nespouštějí (generátor prostředků je vlastní).
 - **Prostředky Windows (`rsrc_windows_amd64.syso`) se při změně `appVersion` nebo `win/ikona.ico`
   musí přegenerovat** (`tvurce/tools/winres.sh`) a commitnout; `TestWindowsResourcesMatchVersion` to hlídá.
-- Golem Tvůrce nikdy nezapisuje na systémový disk. Zapisovač to kontroluje znovu s právy
-  správce, včetně shody velikosti disku.
+- Golem Tvůrce nikdy nezapisuje na systémový disk. Zapisovač to kontroluje znovu
+  (až u zapisu), včetně shody velikosti disku.
 - Firmware Apple (Wi-Fi T2) nesmí být v obrazu (licence). Kopíruje ho jen Golem Tvůrce z macOS
   uživatele na ESP (`/golem/apple-firmware`).
 
@@ -111,12 +111,17 @@ se smazal cizí `GolemTvurce-macOSold.zip`).
 2. Nabootovat SSD na reálném PC a na Macu s Intelem (i T2). Ověřit růst oddílu, první start,
    výběr modelu a hlas.
 3. Vyzkoušet zápis Golem Tvůrcem na Windows a macOS (offline disk ve Windows, `/dev/rdiskN`, ESP mount).
-   Zjištěno na Catalině 10.15.8 (iMac): zápis na `/dev/rdiskN` selhal s „operation not permitted“
-   i po zadání hesla správce a po přidání aplikace do Úplného přístupu k disku. Z Terminálu přes
-   `sudo sh -c 'exec 3<>/dev/rdisk2'` se odpojený disk otevřít dal. Tvůrce proto při EPERM zkusí
-   `/usr/libexec/authopen` (`openRaw` v `disks_darwin.go`, předání popisovače v `fdpass_unix.go`,
-   testováno jen s napodobeninou authopen na Linuxu) a teprve pak ukáže návod. **Neověřeno na Macu.**
-   Když ani to nepomůže: spouštět zapisovač přes Terminál (sudo) nebo aplikaci podepsat.
+   Zjištěno na Catalině 10.15.8 (iMac): zápis na `/dev/rdiskN` v aplikaci vydané jako 0.2.0 selhal
+   s „operation not permitted“ i po zadání hesla a po přidání aplikace do Úplného přístupu k disku
+   (na SSD se nic nezapsalo, `diskutil list` ukázal původní EFI + „Golem“). Z Terminálu přes
+   `sudo sh -c 'exec 3<>/dev/rdisk2'` se odpojený disk otevřít dal. Podezření: osascript
+   („with administrator privileges“) spouští zapisovač mimo aplikaci, takže se na něj povolení
+   aplikace nevztahuje. Proto macOS zapisuje **přímo v procesu aplikace jako uživatel** a disk
+   otevírá přes `/usr/libexec/authopen` (jako Raspberry Pi Imager; `openRaw` v `disks_darwin.go`,
+   předání popisovače v `fdpass_unix.go`, zápisový popisovač se dupem využije i na kontrolní čtení,
+   ať se heslo nezadává podruhé). Testováno jen s napodobeninou authopen na Linuxu.
+   **Neověřeno na Macu.** Když ani to nepomůže: stabilní podpis aplikace (Developer ID), případně
+   zapisovač přes Terminál (`sudo golem-tvurce zapis -uloha …`).
    Nativní okno macOS (`tvurce/mac`): v CI na macOS runneru prošlo `--self-test` (okno načte stránku
    enginu, ping 200, ad-hoc podpis platný). **Na skutečné Catalině 10.15 neověřeno.** Zbývá: zařadit
    macOS aplikaci do vydání (dosud jen artefakt `golem-tvurce-macos` přes vstup `jen_mac`; v `stahnout/`
