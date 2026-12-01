@@ -443,6 +443,62 @@ in
       hardware.graphics.enable = true;
     })
 
+    # --- NVIDIA Kepler s otevřeným ovladačem nouveau: vyšší takt grafiky ------------------------------
+    # nouveau nechá karty Kepler (GTX 6xx/7xx, např. iMac 2012–2014) na nejnižším taktu (paměť ~300 MHz
+    # místo ~2500 MHz) a plocha s vysokým rozlišením je pak pomalá. Proprietární ovladač 470 Wayland
+    # neumí, takže jediná cesta je přepnout nouveau na nejvyšší výkonový stupeň (pstate). Na některých
+    # kusech to může grafiku zaseknout, proto pojistka: před přepnutím se uloží značka, kterou smaže
+    # až řádné vypnutí (ExecStop). Když se počítač po přepnutí zasekne a vypne se tlačítkem, další
+    # start značku najde a přepínání natrvalo vypne. V záchranném režimu se nepřepíná nikdy.
+    # Ručně vypnout: sudo touch /var/lib/golem/nvidia-takt-vypnuto
+    (mkIf (cfg.gpu == "auto" || cfg.gpu == "none") {
+      systemd.services.golem-nvidia-takt = {
+        description = "Golem – vyšší takt grafiky NVIDIA Kepler (nouveau)";
+        wantedBy = [ "multi-user.target" ];
+        before = [ "display-manager.service" ];
+        after = [ "systemd-modules-load.service" "systemd-udev-settle.service" "sys-kernel-debug.mount" ];
+        path = [ pkgs.coreutils pkgs.gnugrep pkgs.util-linux ];
+        unitConfig.ConditionPathExists = "!/var/lib/golem/nvidia-takt-vypnuto";
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          StateDirectory = "golem";
+          StateDirectoryMode = "0755";
+          TimeoutStartSec = 30;
+          ExecStop = "${pkgs.coreutils}/bin/rm -f /var/lib/golem/nvidia-takt-zkousim";
+        };
+        script = ''
+          d=/var/lib/golem
+          # Jen grafika NVIDIA řady Kepler (GK1xx) s ovladačem nouveau.
+          kepler=""
+          for _ in $(seq 1 20); do
+            kepler=$(dmesg | grep -oE 'nouveau .*NVIDIA GK1[0-9]{2}' | head -n 1 || true)
+            pst=$(ls /sys/kernel/debug/dri/*/pstate 2>/dev/null | head -n 1 || true)
+            [ -n "$kepler" ] && [ -n "$pst" ] && break
+            [ -d /sys/module/nouveau ] || exit 0
+            sleep 0.5
+          done
+          if [ -z "$kepler" ] || [ -z "$pst" ]; then exit 0; fi
+          if [ -e "$d/nvidia-takt-zkousim" ]; then
+            echo "Minulý start po přepnutí taktu grafiky neskončil řádným vypnutím – přepínání natrvalo vypínám."
+            mv "$d/nvidia-takt-zkousim" "$d/nvidia-takt-vypnuto"
+            exit 0
+          fi
+          nejvyssi=$(grep -oE '^[0-9a-f]{2}:' "$pst" | tail -n 1 | tr -d :)
+          if [ -z "$nejvyssi" ]; then echo "Výkonové stupně grafiky nejde zjistit."; exit 0; fi
+          touch "$d/nvidia-takt-zkousim"
+          sync
+          if ! echo "$nejvyssi" > "$pst"; then
+            rm -f "$d/nvidia-takt-zkousim"
+            echo "Ovladač přepnutí taktu odmítl, grafika zůstává na původním stupni."
+            exit 0
+          fi
+          echo "Grafika ($kepler) přepnuta na výkonový stupeň $nejvyssi:"
+          cat "$pst"
+        '';
+      };
+    })
+
     # --- první start přenosné verze -------------------------------------------
     (mkIf cfg.firstBoot.enable {
       users.mutableUsers = true;

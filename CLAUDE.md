@@ -92,6 +92,10 @@ agent/golem/diagnostika.py   golem --diagnostika: co zpomaluje konkrétní poč�
   relaci github.com/NixOS nepustí, zámek proto upravuj v CI (krok „Zámek vstupů“ vypíše, co Nix změnil).
 - **Do obrazu jde jen `nix/`, `agent/`, `installer/`, `flake.*`** (`src` ve `flake.nix`). Cokoli dalšího by měnilo
   obraz (a nutilo uživatele stahovat 8 GB) při každé změně webu nebo Tvůrce.
+- **NVIDIA Kepler + nouveau** (iMac 2012–2014, např. iMac13,2 s GTX 660M a 2560×1440 – stroj autora): služba
+  `golem-nvidia-takt` při startu přepne nouveau na nejvyšší pstate, jinak je plocha pomalá (proprietární 470 neumí
+  Wayland). Pojistka: značka `/var/lib/golem/nvidia-takt-zkousim` maže jen řádné vypnutí; po tvrdém vypnutí se
+  přepínání natrvalo vypne (`nvidia-takt-vypnuto`). V záchranném režimu vypnuto. Neověřeno na hardwaru.
 - Pevná UUID: kořen `6f1e3a2c-0d5b-4c7e-9a41-60e14c0b5e11`, ESP partuuid
   `1c06f03b-704e-4657-b9cd-681a087a2fdc` (výchozí hodnota z make-disk-image).
 - **Web (`web/`)**: obrazovky v záložkách jsou buď skutečné (průvodce, Tvůrce: `data-kind="skutecne"`), nebo mockupy z designu

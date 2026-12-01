@@ -140,5 +140,7 @@ in
     systemd.services.golem-vyber-model.enable = lib.mkForce false;
     systemd.user.services.golem-agent.enable = lib.mkForce false;
     systemd.user.services.golem-naslouchani.enable = lib.mkForce false;
+    # Bezpečný start i na grafice, které vyšší takt nesedí (viz golem-nvidia-takt v module.nix).
+    systemd.services.golem-nvidia-takt.enable = lib.mkForce false;
   };
 }

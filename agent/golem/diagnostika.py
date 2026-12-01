@@ -86,8 +86,12 @@ def advice(facts: dict) -> list[str]:
                    "Grafika nemá funkční ovladač – pošli tenhle výpis, podíváme se na to.")
     for dev, drv in facts.get("gpus", []):
         if drv == "nouveau":
-            out.append("Grafika NVIDIA běží s otevřeným ovladačem nouveau. U starších karet (např. iMac 2012–2014) "
-                       "běží na nejnižším výkonu, a plocha proto může být pomalejší.")
+            if Path("/var/lib/golem/nvidia-takt-vypnuto").exists():
+                out.append("Grafika NVIDIA (nouveau) běží na nejnižším taktu: zvýšení taktu se po zaseknutí vypnulo. "
+                           "Zkusit znovu: sudo rm /var/lib/golem/nvidia-takt-vypnuto a restart.")
+            else:
+                out.append("Grafika NVIDIA běží s otevřeným ovladačem nouveau. Golem OS u karet Kepler (iMac 2012–2014) "
+                           "při startu zvyšuje takt; stav ukáže: systemctl status golem-nvidia-takt")
         if drv == "radeon":
             out.append("Grafika AMD používá starší ovladač radeon (bez Vulkanu, AI pak počítá jen procesor).")
         if not drv and dev:
