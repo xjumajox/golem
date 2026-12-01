@@ -7,6 +7,7 @@
         ]
       },
       "locked": {
+        "lastModified": 1795958226,
         "narHash": "sha256-cwreYPsXjb0jPbE1BJAugOc+xXi4UfH6U3WLJJ3NBdU=",
         "owner": "NixOS",
         "repo": "nixos-hardware",
@@ -21,6 +22,7 @@
     },
     "nixpkgs": {
       "locked": {
+        "lastModified": 1796009367,
         "narHash": "sha256-gxzydX7Fzv05DYABur5VB/qZtNrj6lEris2qdD2IuaE=",
         "owner": "NixOS",
         "repo": "nixpkgs",
