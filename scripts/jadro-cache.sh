@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Mezipaměť jádra linux-t2 (pro Macy s čipem T2) mezi běhy CI. Jeho kompilace trvá kolem dvou hodin
-# a binárně ho nikde stáhnout nejde. Ukládá se jen samotné jádro (out, dev); jeho závislosti jsou
-# běžné balíčky z cache.nixos.org.
+# a binárně ho nikde stáhnout nejde. Ukládá se jen samotné jádro (out, dev, modules) jako export
+# nix-store; jeho závislosti jsou běžné balíčky z cache.nixos.org (seznam v zavislosti.txt).
 #
 #   scripts/jadro-cache.sh drv SYSTEM_NEBO_OBRAZ.drv   vypíše .drv jádra (nic, když v systému není)
 #   scripts/jadro-cache.sh nacist JADRO.drv SLOŽKA     přenese jádro z mezipaměti do /nix/store
 #   scripts/jadro-cache.sh ulozit JADRO.drv SLOŽKA     uloží sestavené jádro do mezipaměti
 set -euo pipefail
-nixc() { nix --extra-experimental-features 'nix-command flakes' "$@"; }
 
 case "${1:-}" in
   drv)
@@ -15,31 +14,27 @@ case "${1:-}" in
     ;;
   nacist)
     drv=$2 dir=$3
-    if [ ! -d "$dir" ]; then echo "Mezipaměť jádra je prázdná, jádro se bude kompilovat."; exit 0; fi
-    outs=$(nix-store -q --outputs "$drv")
-    refs=()
-    for o in $outs; do
-      info="$dir/$(basename "$o" | cut -d- -f1).narinfo"
-      if [ ! -f "$info" ]; then echo "V mezipaměti chybí $o, jádro se bude kompilovat."; exit 0; fi
-      for r in $(sed -n 's/^References: //p' "$info"); do
-        case " $outs " in *" /nix/store/$r "*) ;; *) refs+=("/nix/store/$r") ;; esac
-      done
-    done
+    if [ ! -f "$dir/jadro.nar.zst" ] || [ ! -f "$dir/zavislosti.txt" ]; then
+      echo "Mezipaměť jádra je prázdná, jádro se bude kompilovat."; exit 0
+    fi
     # Závislosti jádra (běžné balíčky) z cache.nixos.org, samotné jádro z mezipaměti.
+    mapfile -t refs < "$dir/zavislosti.txt"
     if [ ${#refs[@]} -gt 0 ]; then nix-store --realise "${refs[@]}" >/dev/null; fi
-    # shellcheck disable=SC2086 # seznam cest
-    nixc copy --no-recursive --no-check-sigs --from "file://$dir" $outs
-    echo "Jádro načteno z mezipaměti:"; echo "$outs"
+    zstd -dc "$dir/jadro.nar.zst" | nix-store --import >/dev/null
+    echo "Jádro načteno z mezipaměti:"; nix-store -q --outputs "$drv"
     ;;
   ulozit)
     drv=$2 dir=$3
-    outs=$(nix-store -q --outputs "$drv")
-    for o in $outs; do
+    mapfile -t outs < <(nix-store -q --outputs "$drv")
+    for o in "${outs[@]}"; do
       if [ ! -e "$o" ]; then echo "Jádro není sestavené ($o), nic se neukládá."; exit 0; fi
     done
     mkdir -p "$dir"
-    # shellcheck disable=SC2086
-    nixc copy --no-recursive --to "file://$dir?compression=zstd" $outs
+    # Binární mezipaměť (nix copy --to file://) odmítne cestu, jejíž závislosti v ní nejsou,
+    # proto export: jen výstupy jádra + seznam závislostí mimo ně (ty jsou na cache.nixos.org).
+    nix-store -q --references "${outs[@]}" | sort -u | grep -v -x -F -f <(printf '%s\n' "${outs[@]}") \
+      > "$dir/zavislosti.txt" || true
+    nix-store --export "${outs[@]}" | zstd -q -T0 -10 -o "$dir/jadro.nar.zst"
     du -sh "$dir"
     ;;
   *)

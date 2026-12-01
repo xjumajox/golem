@@ -217,6 +217,8 @@ jobs:
           key: ${{ steps.jadro.outputs.klic }}
 
       - name: Přenést jádro do /nix/store
+        # Když se načtení nepovede, jádro se prostě zkompiluje.
+        continue-on-error: true
         if: ${{ steps.jadro_cache.outputs.cache-hit == 'true' }}
         run: scripts/jadro-cache.sh nacist "${{ steps.jadro.outputs.drv }}" ~/jadro-cache
 
@@ -226,12 +228,15 @@ jobs:
 
       - name: Uložit jádro do mezipaměti
         id: jadro_ulozit
+        # Mezipaměť jen zrychluje příští běh; její selhání nesmí zastavit vydání.
+        continue-on-error: true
         if: ${{ always() && steps.jadro.outputs.drv != '' && steps.jadro_cache.outputs.cache-hit != 'true' }}
         run: |
           scripts/jadro-cache.sh ulozit "${{ steps.jadro.outputs.drv }}" ~/jadro-cache
-          if ls ~/jadro-cache/*.narinfo >/dev/null 2>&1; then echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+          if [ -s ~/jadro-cache/jadro.nar.zst ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; fi
 
       - name: Uložit mezipaměť jádra
+        continue-on-error: true
         if: ${{ always() && steps.jadro_ulozit.outputs.ok == '1' }}
         uses: actions/cache/save@v4
         with:
@@ -337,6 +342,8 @@ jobs:
           key: ${{ steps.jadro.outputs.klic }}
 
       - name: Přenést jádro do /nix/store
+        # Když se načtení nepovede, jádro se prostě zkompiluje.
+        continue-on-error: true
         if: ${{ steps.jadro_cache.outputs.cache-hit == 'true' }}
         run: scripts/jadro-cache.sh nacist "${{ steps.jadro.outputs.drv }}" ~/jadro-cache
 
@@ -351,12 +358,15 @@ jobs:
       # Jádro se uloží, i když sestavení obrazu potom selže (příště se už nekompiluje).
       - name: Uložit jádro do mezipaměti
         id: jadro_ulozit
+        # Mezipaměť jen zrychluje příští běh; její selhání nesmí zastavit vydání.
+        continue-on-error: true
         if: ${{ always() && steps.jadro.outputs.drv != '' && steps.jadro_cache.outputs.cache-hit != 'true' }}
         run: |
           scripts/jadro-cache.sh ulozit "${{ steps.jadro.outputs.drv }}" ~/jadro-cache
-          if ls ~/jadro-cache/*.narinfo >/dev/null 2>&1; then echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+          if [ -s ~/jadro-cache/jadro.nar.zst ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; fi
 
       - name: Uložit mezipaměť jádra
+        continue-on-error: true
         if: ${{ always() && steps.jadro_ulozit.outputs.ok == '1' }}
         uses: actions/cache/save@v4
         with:
