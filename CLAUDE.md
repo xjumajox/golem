@@ -95,7 +95,10 @@ agent/golem/diagnostika.py   golem --diagnostika: co zpomaluje konkrétní poč�
 - **NVIDIA Kepler + nouveau** (iMac 2012–2014, např. iMac13,2 s GTX 660M a 2560×1440 – stroj autora): služba
   `golem-nvidia-takt` při startu přepne nouveau na nejvyšší pstate, jinak je plocha pomalá (proprietární 470 neumí
   Wayland). Pojistka: značka `/var/lib/golem/nvidia-takt-zkousim` maže jen řádné vypnutí; po tvrdém vypnutí se
-  přepínání natrvalo vypne (`nvidia-takt-vypnuto`). V záchranném režimu vypnuto. Neověřeno na hardwaru.
+  přepínání natrvalo vypne (`nvidia-takt-vypnuto`). V záchranném režimu vypnuto. **Zjištěno na iMacu13,2 (0.3.1):**
+  přepnutí na `0f` při startu (před SDDM, během Plymouthu) grafiku zasekne, pojistka zafungovala. Ručně po přihlášení
+  ale funguje `0a` i `0f` (paměť 5000 MHz), plocha je znatelně svižnější. Výchozí stav po startu: `AC: core 405 MHz
+  memory 648 MHz`. V debugfs jsou tři kopie (`dri/0`, `dri/128`, PCI cesta) – zapisovat do jedné konkrétní.
 - Pevná UUID: kořen `6f1e3a2c-0d5b-4c7e-9a41-60e14c0b5e11`, ESP partuuid
   `1c06f03b-704e-4657-b9cd-681a087a2fdc` (výchozí hodnota z make-disk-image).
 - **Web (`web/`)**: obrazovky v záložkách jsou buď skutečné (průvodce, Tvůrce: `data-kind="skutecne"`), nebo mockupy z designu
@@ -242,6 +245,19 @@ se smazal cizí `GolemTvurce-macOSold.zip`). Potom vydána jen oprava zápisu na
 - Plymouth: zadání hesla u šifrovaného disku (LUKS) – ověřit na skutečném stroji, v testovacím prostředí nejde.
 - Uživatelské rozhraní „Komora“ z grafického manuálu (okno s chatem, indikátor „Golem poslouchá“) – v 0.3 jen průvodce.
 - Podepsání aplikací (Apple Developer ID + notarizace, certifikát pro Windows) odstraní varování při prvním spuštění.
+
+### Do příštího sestavení obrazu (0.3.2) – podle testu na iMacu13,2 (2026-12-01)
+- **Takt grafiky až po naběhnutí plochy:** `golem-nvidia-takt` nespouštět před SDDM, ale až po přihlášení
+  (graphical-session / zpoždění), a přepínat po krocích `07 → 0a → 0e → 0f` do nejvyššího stupně. Pojistku
+  (`nvidia-takt-zkousim` / `-vypnuto`) zachovat; po tvrdém vypnutí si pamatovat poslední fungující stupeň, ne vypnout vše.
+  Zapisovat do `dri/<číslo>/pstate` jedné karty (glob dává tři soubory).
+- **Rozpadlý obraz po výběru disku na Macu:** mezi nabídkou disků (⌥) a animací Golema je vidět starý obraz nabídky
+  ve špatném rozlišení, dokud se nenačte nouveau (teď až po initrd). Řešení: ovladač grafiky do initrd
+  (`boot.initrd.availableKernelModules` = `nouveau`, případně `i915`; ne amdgpu – firmware by zaplnil ESP), aby
+  Plymouth naběhl hned. Ověřit velikost initrd (ESP 1 GB, 5 generací).
+- **Ovládání AI přímo na ploše** (přání autora): ikona v panelu Plasmy / widget, kde jde jedním kliknutím
+  zapnout a vypnout jazykový model (Ollama, uvolnění paměti) a poslouchání (`golem --naslouchani ano|ne`)
+  a vidět využití hardwaru: procesor, paměť, grafika (VRAM, takt), kolik si bere model. Dnes jen v terminálu.
 
 ### 1. Vlastní „brain“ pro každého uživatele (priorita)
 - Sdílené: jazykový model, systémové skilly Golem OS (jen pro čtení, z Nix store).
