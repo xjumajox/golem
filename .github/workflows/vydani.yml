@@ -161,6 +161,13 @@ jobs:
         run: |
           nix flake metadata
           git diff --exit-code flake.lock || echo "::warning::Nix upravil flake.lock – commitni ho (výpis výše)."
+          # Zámek bez lastModified (psaný ručně) by dal systému verzi 1970 a rozbil zámek pro /etc/nixos na disku.
+          chybi=$(jq -r '.nodes[] | select(.locked and (.locked.lastModified | not)) | .locked | "github:\(.owner)/\(.repo)/\(.rev)"' flake.lock)
+          if [ -n "$chybi" ]; then
+            for u in $chybi; do echo "$u"; nix flake prefetch --json "$u" | jq -c '.locked'; done
+            echo "::error::Ve flake.lock chybí lastModified – doplň hodnoty z výpisu výše."
+            exit 1
+          fi
 
       - name: Modely a jejich kontrolní součty (výpis do logu)
         run: |
@@ -253,6 +260,13 @@ jobs:
         run: |
           nix flake metadata
           git diff --exit-code flake.lock || echo "::warning::Nix upravil flake.lock – commitni ho (výpis výše)."
+          # Zámek bez lastModified (psaný ručně) by dal systému verzi 1970 a rozbil zámek pro /etc/nixos na disku.
+          chybi=$(jq -r '.nodes[] | select(.locked and (.locked.lastModified | not)) | .locked | "github:\(.owner)/\(.repo)/\(.rev)"' flake.lock)
+          if [ -n "$chybi" ]; then
+            for u in $chybi; do echo "$u"; nix flake prefetch --json "$u" | jq -c '.locked'; done
+            echo "::error::Ve flake.lock chybí lastModified – doplň hodnoty z výpisu výše."
+            exit 1
+          fi
 
       # --- Rozhodnutí: nový obraz, obraz ze serveru, nebo z dřívějšího běhu -----------------
       - name: Rozhodnout, jestli je potřeba nový obraz
