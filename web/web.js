@@ -80,7 +80,7 @@
     },
     macos: {
       soubor: "GolemTvurce-macOS.zip", jmeno: "macOS", nazev: "macOS · Intel i Apple Silicon",
-      pozn: "macOS 10.15 Catalina a novější. Golem OS ze disku spustíš jen na Macu s procesorem Intel.",
+      pozn: "macOS 10.15 Catalina a novější. Golem OS z disku spustíš jen na Macu s procesorem Intel.",
       prikaz: (s) => `shasum -a 256 ${s}`,
     },
     linux: {

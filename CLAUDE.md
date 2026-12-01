@@ -163,6 +163,15 @@ Cloudflare k HTML na serveru přidává skript Web Analytics (`static.cloudflare
 blokuje (v konzoli je jedno hlášení, stránka funguje). Je to záměr: web slibuje žádné externí trackery. Chce-li provozovatel
 statistiky, buď to povolit v CSP (`script-src` a `connect-src`), nebo je v Cloudflare vypnout.
 
+**Vydání 0.3.1 na golem.bein.cz (2026-12-01, `main` efd8f00, run 46682870704):** audit rychlosti (Tvůrce: souběžné stahování,
+zápis a kontrola; systém: zram, lehčí Plasma, priority Nixu a Ollamy, `golem --diagnostika`), služba `golem-nvidia-takt`
+pro Kepler + nouveau, přechod na golem.bein.cz s přesměrováním bein.cz/golem/ (301, blok v `.htaccess` spravuje workflow).
+Obraz se sestavil s kompilací jádra (2 h 19 min); jádro je od té doby v mezipaměti (`jadro-cache.sh`, 334 MB, export
+`nix-store`, protože `nix copy --to file://` odmítl jádro bez závislostí). Ověřeno na serveru bez `?nc=`: manifest 0.3.1
+s `obraz.drv`, 8 částí (7,79 GB) podle manifestu, 32 souborů webu shodných s repozitářem, 3 aplikace podle SHA-256
+(commit efd8f00, výchozí manifest golem.bein.cz, macOS minimum 10.15), přesměrování 301 i pro části a aplikace, stránka
+se vykreslí na desktopu i mobilu. **Na hardwaru neověřeno:** zrychlení plochy na iMacu13,2 (nouveau takt), rychlost Tvůrce.
+
 **Neověřeno u 0.3 (co otestovat na hardwaru jako první):** start nového obrazu (Plasma, motiv SDDM, animace Plymouth
 a kontrola, že `timeout 0` ukáže jen Golema); první přihlášení (`golem-prvni-prihlaseni`: barvy, tapeta, panel) a průvodce
 v kiosku Firefoxu; model Ollamy vestavěný přes symlinky (`importOllamaModels`, `ollama list` hned po startu); Bluetooth
