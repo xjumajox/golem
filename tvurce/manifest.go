@@ -10,7 +10,7 @@ import (
 )
 
 // Výchozí adresa manifestu. Jde přepsat přepínačem -manifest nebo proměnnou GOLEM_MANIFEST.
-const defaultManifestURL = "https://bein.cz/golem/manifest.json"
+const defaultManifestURL = "https://golem.bein.cz/manifest.json"
 
 type Part struct {
 	URL    string `json:"url"`

@@ -56,10 +56,10 @@ a zároveň se ukáže oznámení na ploše.
 - Vypnutí: `golem --naslouchani ne`, zapnutí: `golem --naslouchani ano`.
   Úplně vypnout pro celý systém: `golem.voice.wakeWord.enable = false;`.
 
-## Přenosná verze: Golem Tvůrce a web bein.cz/golem
+## Přenosná verze: Golem Tvůrce a web golem.bein.cz
 
 ```
-bein.cz/golem/
+golem.bein.cz/   (stejná složka je i na bein.cz/golem/, ta přesměrovává sem)
 ├── index.html, web.css, web.js, fonty/, obr/, demo/, styleguide.html   web (Web Design 1.0: stažení, návod)
 ├── manifest.json                          popis aktuální verze (verze, velikost, SHA-256 částí)
 ├── stahnout/
@@ -70,7 +70,7 @@ bein.cz/golem/
 ```
 
 **Co Golem Tvůrce dělá:**
-1. Načte `https://bein.cz/golem/manifest.json`.
+1. Načte `https://golem.bein.cz/manifest.json`.
 2. Nabídne jen externí disky. Systémový disk počítače nikdy, vnitřní disky jen po zaškrtnutí.
 3. Zeptá se na jméno a heslo. Heslo se hned převede na otisk SHA-512 crypt, na disk se nikdy nezapíše čitelně.
 4. Stáhne obraz po částech: ověří SHA-256 každé části i celku, přerušené stahování naváže
@@ -122,7 +122,7 @@ web. Engine je napsaný v Go jen se standardní knihovnou.
   (ověřeno: vyhodnotí se přesně na stejný systém). Instalace programů a návraty verzí tak
   fungují stejně jako na nainstalovaném systému.
 
-### Vydání nové verze na bein.cz/golem
+### Vydání nové verze na golem.bein.cz
 
 Možnost A: **GitHub Actions** (doporučuji). Repozitář nahraj na GitHub a spusť workflow
 „Vydání Golem OS“. Aplikace Golem Tvůrce pro Windows a macOS se staví a zkoušejí na vlastních
@@ -130,7 +130,7 @@ strojích (Windows a macOS runner: okno, ikona, verze) a do vydání jdou práv�
 soubory. Linuxový stroj sestaví obraz (ve virtuálním stroji s KVM), Tvůrce pro Linux a web.
 Výsledek se zkontroluje (obraz podle manifestu, typ a velikost aplikací, shoda webu s kódem)
 a uloží jako artefakty `golem-vydani` (web a aplikace) a `golem-obraz` (jen když se obraz sestavoval). Na server se nahraje jen s volbou **nahrat** (tajemství `FTP_SERVER`,
-`FTP_USER`, `FTP_PASS`; manifest až nakonec). FTP účet musí mířit přímo do složky `bein.cz/golem/`,
+`FTP_USER`, `FTP_PASS`; manifest až nakonec). FTP účet musí mířit přímo do složky webu (golem.bein.cz, stejná složka je i na staré adrese `bein.cz/golem/`),
 nahrává se do jeho kořene. Mazání se týká jen složek `obraz/` a `stahnout/`, jiné soubory
 v kořeni (třeba `.htaccess`) zůstanou.
 
@@ -153,7 +153,7 @@ systému = `nix flake update`, commit a vydání (obraz se pak sestaví znovu).
 
 Možnost B: **vlastní Linux s Nixem a KVM**:
 ```bash
-scripts/vydat.sh          # → dist/golem/  (jeho obsah nahraj tak, aby byl vidět na bein.cz/golem/)
+scripts/vydat.sh          # → dist/golem/  (jeho obsah nahraj tak, aby byl vidět na golem.bein.cz)
 ```
 
 První sestavení trvá dlouho (hlavně jádro pro Macy s T2, kompiluje se ze zdrojáků) a potřebuje
@@ -302,7 +302,7 @@ nix/portable.nix             # přenosná verze na SSD (PC + Intel Mac, mac-t2)
 nix/portable-image.nix       # sestavení obrazu disku
 nix/vosk.nix                 # Vosk pro probouzecí slovo
 tvurce/                      # aplikace Golem Tvůrce (Go) + build.sh
-web/                         # web pro bein.cz/golem
+web/                         # web pro golem.bein.cz
 scripts/vydat.sh             # připraví dist/golem/ k nahrání
 .github/workflows/vydani.yml # automatické vydání
 ```

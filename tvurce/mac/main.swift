@@ -108,7 +108,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
             let alert = NSAlert()
             alert.alertStyle = .critical
             alert.messageText = "Golem Tvůrce se nepodařilo spustit"
-            alert.informativeText = "Součást aplikace se nespustila: \(error.localizedDescription)\n\nStáhni Golem Tvůrce znovu z bein.cz/golem."
+            alert.informativeText = "Součást aplikace se nespustila: \(error.localizedDescription)\n\nStáhni Golem Tvůrce znovu z golem.bein.cz."
             alert.runModal()
             finishSelfTest(false, "engine se nespustil: \(error.localizedDescription)")
             NSApp.terminate(nil)
@@ -212,7 +212,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
             let alert = NSAlert()
             alert.alertStyle = .critical
             alert.messageText = "Golem Tvůrce se neočekávaně ukončil"
-            alert.informativeText = "Spusť ho prosím znovu. Kdyby se to opakovalo, napiš na bein.cz/golem."
+            alert.informativeText = "Spusť ho prosím znovu. Kdyby se to opakovalo, napiš na golem.bein.cz."
             alert.runModal()
         }
         NSApp.terminate(nil) // normální konec = tlačítko „Zavřít Golem Tvůrce“ ve stránce

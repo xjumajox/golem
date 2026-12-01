@@ -1,4 +1,5 @@
-# Sestaví obraz Golem OS, aplikace Golem Tvůrce a web; volitelně nahraje na bein.cz přes FTP.
+# Sestaví obraz Golem OS, aplikace Golem Tvůrce a web; volitelně nahraje na golem.bein.cz přes FTP
+# (stejná složka je vidět i na staré adrese bein.cz/golem/, ta na golem.bein.cz přesměrovává).
 # Spuštění: záložka Actions → „Vydání Golem OS“ → Run workflow (nebo push značky v*).
 #
 # Aplikace Golem Tvůrce pro Windows a macOS se staví a zkouší na vlastních strojích (Windows
@@ -276,7 +277,7 @@ jobs:
           PREVZIT: ${{ inputs.prevzit_beh }}
         run: |
           drv=$(nix eval --raw .#packages.x86_64-linux.portable.drvPath)
-          zivy=$(curl -fsS --retry 3 "https://bein.cz/golem/manifest.json?nc=$(date +%s)" | jq -r '.obraz.drv // empty' || true)
+          zivy=$(curl -fsS --retry 3 "https://golem.bein.cz/manifest.json?nc=$(date +%s)" | jq -r '.obraz.drv // empty' || true)
           if [ -n "$PREVZIT" ]; then obraz=beh; proc="obraz z běhu $PREVZIT"
           else
             case "$REZIM" in
@@ -388,12 +389,12 @@ jobs:
         if: ${{ steps.plan.outputs.obraz == 'server' }}
         run: |
           mkdir -p dist/golem
-          curl -fsS --retry 3 "https://bein.cz/golem/manifest.json?nc=$(date +%s)" -o dist/golem/manifest.json
+          curl -fsS --retry 3 "https://golem.bein.cz/manifest.json?nc=$(date +%s)" -o dist/golem/manifest.json
           python3 - <<'PY'
           import json, sys, urllib.request
           m = json.load(open("dist/golem/manifest.json", encoding="utf-8"))
           for c in m["obraz"]["casti"]:
-              req = urllib.request.Request(f"https://bein.cz/golem/{c['url']}", method="HEAD",
+              req = urllib.request.Request(f"https://golem.bein.cz/{c['url']}", method="HEAD",
                                            headers={"User-Agent": "GolemVydani"})
               with urllib.request.urlopen(req, timeout=60) as r:
                   n = int(r.headers.get("Content-Length", -1))
@@ -534,7 +535,7 @@ jobs:
           retention-days: 14
 
       # --- Nahrání na server (jen s volbou „nahrat“) ------------------------------------------
-      - name: Nahrát na bein.cz
+      - name: Nahrát na golem.bein.cz
         if: ${{ inputs.nahrat }}
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -542,7 +543,7 @@ jobs:
           FTP_PASS: ${{ secrets.FTP_PASS }}
         run: |
           sudo apt-get install -y lftp
-          # FTP účet míří přímo do bein.cz/golem/, takže cíl je kořen účtu ("."), ne složka /golem.
+          # FTP účet míří přímo do složky webu (golem.bein.cz = bein.cz/golem/), cíl je kořen účtu (".").
           # Velké části obrazu se nahrávají jen když se změnily: porovná se manifest.json na serveru
           # (SHA-256 každé části) s novým (scripts/lftp-prikazy.py). Mazání je jen ve složkách obraz
           # a stahnout, které patří vydání; ostatní soubory v kořeni (např. .htaccess) se nikdy
@@ -553,3 +554,34 @@ jobs:
           python3 scripts/lftp-prikazy.py dist/golem/manifest.json zive-manifest.json \
             ${{ steps.plan.outputs.obraz == 'server' && '--bez-obrazu' || (inputs.nahrat_vse && '--vse' || '') }} > prikazy.lftp
           lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "source prikazy.lftp"
+
+          # Přesměrování staré adresy bein.cz/golem/ na golem.bein.cz: do .htaccess na serveru se vloží
+          # náš blok, zbytek souboru zůstane. Když by potom golem.bein.cz nefungoval, vrátí se původní.
+          lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "set cmd:fail-exit yes; cls -1a; bye" > koren.txt
+          if grep -qx '.htaccess' koren.txt; then
+            lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "set cmd:fail-exit yes; get .htaccess -o zive-htaccess; bye"
+            echo "Stávající .htaccess:"; cat zive-htaccess
+          else
+            rm -f zive-htaccess
+          fi
+          python3 scripts/htaccess-presmerovani.py zive-htaccess > nove-htaccess
+          if [ -f zive-htaccess ] && cmp -s zive-htaccess nove-htaccess; then
+            echo "Přesměrování už na serveru je."
+          else
+            lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "set cmd:fail-exit yes; put nove-htaccess -o .htaccess; bye"
+          fi
+          sleep 5
+          kod() { curl -s -o /dev/null -w '%{http_code}' "$1?nc=$(date +%s)"; }
+          if [ "$(kod https://golem.bein.cz/)" != 200 ] || [ "$(kod https://golem.bein.cz/manifest.json)" != 200 ]; then
+            echo "::error::golem.bein.cz po úpravě .htaccess neodpovídá, vracím původní."
+            if [ -f zive-htaccess ]; then
+              lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "put zive-htaccess -o .htaccess; bye"
+            else
+              lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "rm .htaccess; bye"
+            fi
+            exit 1
+          fi
+          kam=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "https://bein.cz/golem/manifest.json?nc=$(date +%s)")
+          echo "bein.cz/golem/manifest.json → $kam"
+          case "$kam" in 301\ https://golem.bein.cz/manifest.json*) echo "Přesměrování funguje." ;;
+            *) echo "::warning::Stará adresa zatím nepřesměrovává (mezipaměť Cloudflare?): $kam" ;; esac

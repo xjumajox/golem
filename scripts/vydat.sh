@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Připraví složku dist/golem/ k nahrání na https://bein.cz/golem/
+# Připraví složku dist/golem/ k nahrání na https://golem.bein.cz/ (stará adresa bein.cz/golem/ na ni přesměrovává)
 #
 #   scripts/vydat.sh                 # sestaví obraz přes Nix (Linux, ideálně s KVM)
 #   OBRAZ=cesta.img scripts/vydat.sh # použije už sestavený obraz
@@ -81,7 +81,7 @@ python3 scripts/oznacit-web.py "$dist" "$(git rev-parse HEAD 2>/dev/null | cut -
 
 cat <<EOT
 
-Hotovo. Obsah složky dist/golem/ (ne samotnou složku) nahraj tak, aby byl vidět na https://bein.cz/golem/:
+Hotovo. Obsah složky dist/golem/ (ne samotnou složku) nahraj tak, aby byl vidět na https://golem.bein.cz/:
 $(cd "$dist" && find . -type f | sort | sed 's/^\./  golem/')
 
 Tip: nejdřív nahraj obraz a stahnout/, až nakonec manifest.json – aplikace tak nikdy

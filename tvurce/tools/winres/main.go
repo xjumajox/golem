@@ -240,7 +240,7 @@ func versionInfo(version string) ([]byte, error) {
 		{"FileDescription", "Golem Tvůrce – vytvoří přenosný Golem OS na externí SSD"},
 		{"FileVersion", version},
 		{"InternalName", "golem-tvurce"},
-		{"LegalCopyright", "Golem OS, bein.cz/golem"},
+		{"LegalCopyright", "Golem OS, golem.bein.cz"},
 		{"OriginalFilename", "GolemTvurce-Windows.exe"},
 		{"ProductName", "Golem Tvůrce"},
 		{"ProductVersion", version},

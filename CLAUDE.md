@@ -3,7 +3,7 @@
 Linuxová distribuce (NixOS 26.11), která je lokálním AI agentem. Ovládá se česky textem
 nebo hlasem (probouzecí slovo „Golem“). Všechna AI běží lokálně, internet je potřeba jen ke
 stažení modelů, programů a aktualizací. Hlavní forma distribuce je **přenosná verze na
-externím SSD**, kterou zapisuje aplikace **Golem Tvůrce** a stahuje se z **https://bein.cz/golem/**.
+externím SSD**, kterou zapisuje aplikace **Golem Tvůrce** a stahuje se z **https://golem.bein.cz/** (stará adresa bein.cz/golem/ je stejná složka a přesměrovává sem).
 
 Cíle projektu (podle autora): **stabilní, jednoduchý, bezpečný a velmi chytrý**.
 Každý uživatel má mít **vlastní „brain“** se svými znalostmi a skilly.
@@ -49,7 +49,7 @@ tvurce/                      Golem Tvůrce (Go, jen stdlib): webové UI na 127.0
   rsrc_windows_amd64.syso    ikona, manifest (DPI, asInvoker) a verze v .exe; generuje tools/winres.sh
   tools/winres/, win/        vlastní generátor prostředků (jen stdlib) a ikona win/ikona.ico
   vendor/                    go-webview2, go-winloader, x/sys (sestavení i Nix bez sítě)
-web/                         web pro bein.cz/golem podle „GOLEM OS Web Design 1.0“ (stejné tokeny a komponenty jako Tvůrce a průvodce):
+web/                         web pro golem.bein.cz podle „GOLEM OS Web Design 1.0“ (stejné tokeny a komponenty jako Tvůrce a průvodce):
                              index.html + web.css + web.js, fonty/ (OFL, místní), obr/ (hero, mockupy, ikony, skutečné snímky
                              průvodce a Tvůrce), demo/komora.html (simulace Komory z designu), styleguide.html
 scripts/pripravit-motiv.py    z grafického manuálu (GOLEM_OS_Handoff) vyrobí nix/motiv/ (zmenšené podklady, snímky animace)
@@ -58,7 +58,7 @@ scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částec
 scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné části obrazu (SHA-256 z manifestu na serveru)
 .github/workflows/vydani.yml vydání na GitHub Actions: úlohy mac-aplikace (macOS) a win-aplikace (Windows) staví a zkouší
                              aplikace, úloha vydani (Linux, KVM) sestaví obraz a složí vydání; FTP jen s volbou `nahrat`
-                             (tajemství FTP_SERVER/FTP_USER/FTP_PASS; účet míří přímo do bein.cz/golem/, nahrává se do
+                             (tajemství FTP_SERVER/FTP_USER/FTP_PASS; účet míří přímo do složky webu golem.bein.cz, nahrává se do
                              jeho kořene; části obrazu se stejným SHA-256 jako na serveru se nenahrávají, `nahrat_vse` to vypne);
                              `prevzit_beh` = obraz z dřívějšího běhu bez sestavování; volba `rezim` (výchozí
                              automaticky: nový obraz jen když se změnil `.drv` obrazu proti `obraz.drv` na serveru)

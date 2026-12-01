@@ -1,4 +1,4 @@
-/* bein.cz/golem – Golem OS. Web Design 1.0 (navazuje na design system Golem OS 4.0), sdílí paletu a komponenty
+/* golem.bein.cz – Golem OS. Web Design 1.0 (navazuje na design system Golem OS 4.0), sdílí paletu a komponenty
    s Golem Tvůrcem a s průvodcem v systému. Fonty jsou místní (složka fonty/, licence OFL). Bez externích závislostí. */
 @font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap;
   src: url("fonty/inter-latin-wght-normal.woff2") format("woff2");
@@ -196,7 +196,7 @@ select{display:block;background:var(--background);color:var(--text);border:1px s
   *,*:before,*:after{transition:none!important;animation:none!important}
 }
 
-/* === Doplňky pro bein.cz/golem (nad rámec Web Design 1.0) ================================== */
+/* === Doplňky pro golem.bein.cz (nad rámec Web Design 1.0) ================================== */
 [hidden]{display:none!important}
 em{font-style:normal;font-weight:600;color:var(--text)}
 kbd{font:.84em var(--mono);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:.05em .4em;background:var(--raised);color:var(--text);white-space:nowrap}

@@ -1,6 +1,6 @@
 // Golem Tvůrce – vytvoří přenosnou verzi Golem OS na externí SSD.
 //
-// Aplikace je malá: samotný systém (obraz disku) stáhne z bein.cz/golem podle
+// Aplikace je malá: samotný systém (obraz disku) stáhne z golem.bein.cz podle
 // manifestu, ověří kontrolní součty, zapíše na vybraný disk a zkontroluje zápis.
 // Ovládá se v prohlížeči (lokální stránka na 127.0.0.1).
 package main

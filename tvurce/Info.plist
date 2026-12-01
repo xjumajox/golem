@@ -12,6 +12,6 @@
   <key>CFBundleDevelopmentRegion</key><string>cs</string>
   <key>LSMinimumSystemVersion</key><string>10.15</string>
   <key>LSUIElement</key><true/>
-  <key>NSHumanReadableCopyright</key><string>Golem OS, bein.cz/golem</string>
+  <key>NSHumanReadableCopyright</key><string>Golem OS, golem.bein.cz</string>
 </dict>
 </plist>

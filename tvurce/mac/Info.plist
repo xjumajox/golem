@@ -16,7 +16,7 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>Golem OS, bein.cz/golem</string>
+  <key>NSHumanReadableCopyright</key><string>Golem OS, golem.bein.cz</string>
   <!-- Okno načítá stránku z vlastního enginu na http://127.0.0.1 (jen tento počítač). -->
   <key>NSAppTransportSecurity</key>
   <dict>
