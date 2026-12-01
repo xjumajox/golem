@@ -198,12 +198,16 @@ class DaemonTest(unittest.TestCase):
         t = threading.Thread(target=daemon.main, daemon=True)
         t.start()
         sock_path = gconfig.socket_path()
-        for _ in range(50):
-            if sock_path.exists():
-                break
-            time.sleep(0.05)
+        # Soket se objeví po bind(), ale přijímá až po listen() – proto zkoušet připojení, ne jen existenci.
         s = socket.socket(socket.AF_UNIX)
-        s.connect(str(sock_path))
+        for _ in range(100):
+            try:
+                s.connect(str(sock_path))
+                break
+            except (FileNotFoundError, ConnectionRefusedError):
+                time.sleep(0.05)
+        else:
+            self.fail("služba golem-agentd nezačala poslouchat")
         f = s.makefile("rwb")
 
         def send(o):

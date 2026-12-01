@@ -14,9 +14,16 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       lib = nixpkgs.lib;
+      # Zdroj, který se kopíruje do obrazu (/etc/nixos/golem-os) a ze kterého se systém na disku přestavuje.
+      # Jen to, co systém opravdu potřebuje: změna webu, aplikace Golem Tvůrce, skriptů nebo dokumentace
+      # tak obraz nemění (a nové vydání webu nevynutí nové stahování 8 GB).
       src = lib.cleanSourceWith {
         src = lib.cleanSource ./.;
-        filter = path: _type: !(lib.elem (baseNameOf path) [ "dist" ".github" ]);
+        name = "golem-os";
+        filter = path: _type:
+          let rel = lib.removePrefix (toString ./. + "/") (toString path);
+          in lib.any (p: rel == p || lib.hasPrefix (p + "/") rel)
+            [ "nix" "agent" "installer" "flake.nix" "flake.lock" ];
       };
 
       # Ukázkový nainstalovaný systém (pro kontrolu konfigurace bez hardwaru).

@@ -5,7 +5,8 @@
 #   OBRAZ=cesta.img scripts/vydat.sh # použije už sestavený obraz
 #
 # Proměnné: VELIKOST_CASTI (výchozí 1000M – kvůli limitům webhostingu),
-#           VERZE (výchozí z tvurce/version.go), ZPRAVA (text pro uživatele v aplikaci)
+#           VERZE (výchozí z tvurce/version.go), ZPRAVA (text pro uživatele v aplikaci),
+#           OBRAZ_DRV (.drv obrazu; uloží se do manifestu, workflow podle něj pozná, že se obraz nezměnil)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 koren=$PWD
@@ -56,6 +57,8 @@ manifest = {
         "velikost": int(gz_size), "sha256": gz_sha,
         "rozbalena_velikost": raw, "rozbaleny_sha256": raw_sha,
         "casti": parts,
+        # Z čeho je obraz sestavený (cesta .drv). Stejná hodnota = stejný obraz, nic se nepřestavuje.
+        **({"drv": os.environ["OBRAZ_DRV"]} if os.environ.get("OBRAZ_DRV") else {}),
     },
     # obraz + místo pro jazykový model a data
     "minimalni_velikost_disku": max(64_000_000_000, raw + 16_000_000_000),

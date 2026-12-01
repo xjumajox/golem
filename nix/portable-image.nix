@@ -20,7 +20,9 @@ in
     partitionTableType = "efi";
     bootSize = "1024M";
     diskSize = "auto";
-    additionalSpace = "3G";
+    # Oddíl se při prvním startu roztáhne na celý disk (boot.growPartition), takže v obrazu stačí malá
+    # rezerva. Každý GB navíc se zbytečně stahuje, zapisuje a kontroluje.
+    additionalSpace = "1G";
     label = "golem-os";
     rootGPUID = "6F1E3A2C-0D5B-4C7E-9A41-60E14C0B5E11";
     copyChannel = false;

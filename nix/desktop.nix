@@ -30,6 +30,7 @@ let
     Theme=breeze-dark
 
     [KDE]
+    AnimationDurationFactor=0.5
     widgetStyle=Breeze
     SingleClick=false
   '';
@@ -119,6 +120,9 @@ in
       services.desktopManager.plasma6.enableQt5Integration = false;
       environment.plasma6.excludePackages = with pkgs.kdePackages; [
         elisa khelpcenter krdp plasma-browser-integration
+        # Discover na NixOS programy instalovat neumí (to dělá Golem přes Nix), a přitom po přihlášení
+        # hledá aktualizace a zabírá paměť.
+        discover
       ];
 
       services.displayManager.sddm = {
@@ -146,6 +150,13 @@ in
       environment.etc."xdg/konsolerc".text = ''
         [Desktop Entry]
         DefaultProfile=Golem.profile
+      '';
+      # Rozmazání a kontrast pod průhlednými panely jsou nejdražší efekty plochy; na starších grafikách
+      # (např. iMac 2012–2015 s otevřenými ovladači) zpomalují celé prostředí. Uživatel si je může zapnout.
+      environment.etc."xdg/kwinrc".text = ''
+        [Plugins]
+        blurEnabled=false
+        contrastEnabled=false
       '';
       # Indexování souborů (Baloo) zbytečně zatěžuje procesor a přenosný disk.
       environment.etc."xdg/baloofilerc".text = ''

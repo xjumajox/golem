@@ -258,12 +258,25 @@ in
         host = "127.0.0.1"; # jen lokálně, nikdy do sítě
         loadModels = lib.optionals cfg.pullModels ((lib.optional (!autoTier) model) ++ cfg.extraModels);
         environmentVariables = {
-          OLLAMA_KEEP_ALIVE = "30m";
+          # Model zůstane v paměti 10 minut po posledním dotazu (dřív 30): na počítači s 8 GB jinak
+          # zbytečně drží ~3 GB, které chybí ploše a prohlížeči.
+          OLLAMA_KEEP_ALIVE = "10m";
+          # Jeden rozhovor naráz a jeden model v paměti: paměť pro kontext se nealokuje víckrát.
+          OLLAMA_NUM_PARALLEL = "1";
+          OLLAMA_MAX_LOADED_MODELS = "1";
           OLLAMA_FLASH_ATTENTION = "1";
+          # Paměť kontextu v 8 bitech: zhruba polovina paměti při stejné kvalitě odpovědí.
+          OLLAMA_KV_CACHE_TYPE = "q8_0";
           OLLAMA_CONTEXT_LENGTH = toString cfg.contextLength;
         };
       };
-      systemd.services.ollama.serviceConfig.ExecStartPre = mkIf (cfg.ai.bundled && config.services.ollama.enable) [ "${importOllamaModels}" ];
+      # (mkIf: v záchranném režimu je Ollama vypnutá a služba nesmí vzniknout jen z těchto voleb)
+      systemd.services.ollama.serviceConfig = mkIf config.services.ollama.enable {
+        ExecStartPre = mkIf cfg.ai.bundled [ "${importOllamaModels}" ];
+        # Když model počítá a uživatel zároveň pracuje, má přednost plocha (jen při souběhu, jinak plný výkon).
+        CPUWeight = 50;
+        IOWeight = 50;
+      };
 
       # --- AI: hlas ------------------------------------------------------
       systemd.services.golem-models = mkIf (cfg.voice.enable && cfg.pullModels && !cfg.ai.bundled) {
@@ -301,8 +314,8 @@ in
       systemd.services.golem-vyber-model = mkIf autoTier {
         description = "Golem – výběr jazykového modelu podle hardwaru";
         wantedBy = [ "multi-user.target" ];
-        wants = [ "network-online.target" ];
-        after = [ "ollama.service" "network-online.target" ];
+        # Bez čekání na síť: model se sám nestahuje (stahování je v průvodci), takže start nezdržuje.
+        after = [ "ollama.service" ];
         requires = [ "ollama.service" ];
         path = [ config.systemd.package pkgs.pciutils ] ++ lib.optional (cfg.gpu == "nvidia") config.hardware.nvidia.package.bin;
         serviceConfig = {
@@ -335,7 +348,8 @@ in
       environment.etc."golem/state.json".text = builtins.toJSON state;
 
       environment.systemPackages =
-        [ golem whisperPackage piper downloadModels pkgs.git pkgs.libnotify pkgs.jq pkgs.alsa-utils ]
+        [ golem whisperPackage piper downloadModels pkgs.git pkgs.libnotify pkgs.jq pkgs.alsa-utils
+          pkgs.pciutils pkgs.usbutils ] # lspci a lsusb pro `golem --diagnostika`
         ++ statePackages;
 
       systemd.user.services.golem-agent = {
@@ -362,8 +376,21 @@ in
 
       nix.settings = {
         experimental-features = [ "nix-command" "flakes" ];
-        auto-optimise-store = true;
+        # Slučování stejných souborů hned při každé instalaci zpomaluje práci s USB diskem; dělá se
+        # jednou týdně na pozadí (nix.optimise).
+        auto-optimise-store = false;
       };
+      nix.optimise.automatic = mkDefault true;
+      # Instalace a úklid systému na pozadí nesmí zpomalit plochu.
+      nix.daemonCPUSchedPolicy = mkDefault "batch";
+      nix.daemonIOSchedClass = mkDefault "best-effort";
+      nix.daemonIOSchedPriority = mkDefault 7;
+      systemd.services.nix-gc.serviceConfig = { CPUSchedulingPolicy = "idle"; IOSchedulingClass = "idle"; };
+      systemd.services.nix-optimise.serviceConfig = { CPUSchedulingPolicy = "idle"; IOSchedulingClass = "idle"; };
+      # Dokumentace NixOS (manuál, info, doc) se na přenosném systému nečte a zvětšuje obraz.
+      documentation.nixos.enable = mkDefault false;
+      documentation.doc.enable = mkDefault false;
+      documentation.info.enable = mkDefault false;
       # Staré verze systému po měsíci uklidit (posledních pár zůstane pro návrat).
       nix.gc = {
         automatic = mkDefault true;

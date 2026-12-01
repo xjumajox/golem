@@ -92,6 +92,12 @@ in
   };
   services.fstrim.enable = true;
   zramSwap.enable = true;
+  # Se zram je odkládání do komprimované paměti levné: radši odložit nepoužívanou paměť programů, než
+  # vyhazovat z mezipaměti soubory (třeba části jazykového modelu), které by se pak četly z USB disku.
+  boot.kernel.sysctl = {
+    "vm.swappiness" = 100;
+    "vm.page-cluster" = 0;
+  };
 
   # --- hardware: co nejširší podpora -------------------------------------------
   hardware.enableRedistributableFirmware = true;

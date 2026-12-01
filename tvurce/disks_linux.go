@@ -11,16 +11,16 @@ import (
 )
 
 type lsblkDev struct {
-	Name     string     `json:"name"`
-	Path     string     `json:"path"`
+	Name     string      `json:"name"`
+	Path     string      `json:"path"`
 	Size     json.Number `json:"size"`
-	Model    string     `json:"model"`
-	Vendor   string     `json:"vendor"`
-	Tran     string     `json:"tran"`
-	Rm       any        `json:"rm"`
-	Hotplug  any        `json:"hotplug"`
-	Type     string     `json:"type"`
-	Children []lsblkDev `json:"children"`
+	Model    string      `json:"model"`
+	Vendor   string      `json:"vendor"`
+	Tran     string      `json:"tran"`
+	Rm       any         `json:"rm"`
+	Hotplug  any         `json:"hotplug"`
+	Type     string      `json:"type"`
+	Children []lsblkDev  `json:"children"`
 }
 
 func truthy(v any) bool {

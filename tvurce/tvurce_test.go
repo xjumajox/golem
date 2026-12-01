@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -56,6 +57,7 @@ func serveImage(t *testing.T, gz []byte, rawSize int64, rawSum string, parts int
 			RawSize: rawSize, RawSHA256: rawSum, Parts: ps}}
 	manJSON, _ := json.Marshal(man)
 	seen := map[string]bool{}
+	var seenMu sync.Mutex
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		atomic.AddInt32(&hits, 1)
 		if r.URL.Path == "/golem/manifest.json" {
@@ -67,8 +69,11 @@ func serveImage(t *testing.T, gz []byte, rawSize int64, rawSum string, parts int
 			http.NotFound(w, r)
 			return
 		}
-		if interrupt && !seen[r.URL.Path] {
-			seen[r.URL.Path] = true
+		seenMu.Lock()
+		first := !seen[r.URL.Path]
+		seen[r.URL.Path] = true
+		seenMu.Unlock()
+		if interrupt && first {
 			w.Header().Set("Content-Length", fmt.Sprint(len(c)))
 			w.WriteHeader(200)
 			w.Write(c[:len(c)/3])
@@ -286,5 +291,61 @@ func TestWithBootMenu(t *testing.T) {
 	got = withBootMenu("default x.conf\n", 4)
 	if got != "timeout 4\ndefault x.conf\n" {
 		t.Fatalf("doplnění: %q", got)
+	}
+}
+
+// Navázání: hotové části se znovu nestahují a rozpracovaná pokračuje od uloženého místa (i ze stavu starší verze).
+func TestDownloadResumesFromState(t *testing.T) {
+	for _, oldFormat := range []bool{false, true} {
+		t.Run(fmt.Sprint("stary_format=", oldFormat), func(t *testing.T) {
+			t.Setenv("GOLEM_CACHE", t.TempDir())
+			raw, gz := fakeImage(t)
+			srv, _ := serveImage(t, gz, int64(len(raw)), sum(raw), 3, false)
+			defer srv.Close()
+			m, err := fetchManifest(srv.URL + "/golem/manifest.json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			dst := imagePath(m)
+			os.MkdirAll(filepath.Dir(dst), 0o755)
+			p0 := m.Image.Parts[0].Size
+			half := m.Image.Parts[1].Size / 2
+			os.WriteFile(dst+".stahuji", gz[:p0+half], 0o644)
+			if oldFormat {
+				os.WriteFile(dst+".overene-casti", []byte("1"), 0o644)
+			} else {
+				st, _ := json.Marshal(dlState{Image: m.Image.SHA256, Done: []bool{true, false, false}, Written: []int64{p0, half, 0}})
+				os.WriteFile(dst+".stav", st, 0o644)
+			}
+			var served int64
+			counting := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				rec := httptest.NewRecorder()
+				srv.Config.Handler.ServeHTTP(rec, r)
+				for k, v := range rec.Header() {
+					w.Header()[k] = v
+				}
+				w.WriteHeader(rec.Code)
+				if !strings.HasSuffix(r.URL.Path, "manifest.json") {
+					atomic.AddInt64(&served, int64(rec.Body.Len()))
+				}
+				w.Write(rec.Body.Bytes())
+			}))
+			defer counting.Close()
+			m2, err := fetchManifest(counting.URL + "/golem/manifest.json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			path, err := download(context.Background(), m2, func(done, total int64) {})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, _ := os.ReadFile(path)
+			if !bytes.Equal(got, gz) {
+				t.Fatal("stažený obraz nesouhlasí")
+			}
+			if want := int64(len(gz)) - p0 - half; served != want {
+				t.Fatalf("staženo %d B, mělo se dostáhnout jen %d B", served, want)
+			}
+		})
 	}
 }

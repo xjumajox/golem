@@ -4,16 +4,17 @@
 # Aplikace Golem Tvůrce pro Windows a macOS se staví a zkouší na vlastních strojích (Windows
 # a macOS runner: okno, ikona, verze) a do vydání jdou právě tyto otestované soubory.
 #
-# Režimy:
-#   • běžný (prevzit_beh prázdné): sestaví všechno od nuly (obraz trvá hodiny);
-#   • bez sestavování obrazu (prevzit_beh = ID dřívějšího běhu): obraz a manifest se vezmou z jeho
-#     artefaktu golem-web, aplikace a web se obnoví z aktuálního kódu;
-#   • jen aplikace pro macOS (jen_mac) / jen pro Windows (jen_win): sestaví a zkontroluje jednu
-#     aplikaci a uloží ji jako artefakt (golem-tvurce-macos, golem-tvurce-windows). Nic dalšího.
-# Na server se nahrává jen s volbou „nahrat“ (u prevzit_beh taky). Bez ní se vydání jen připraví
-# a uloží jako artefakt golem-web, takže se dá zkontrolovat před nahráním. Při nahrávání se části
-# obrazu, které se na serveru nezměnily (stejný SHA-256 v manifest.json), přeskočí; volba
-# „nahrat_vse“ pošle všechno.
+# Režimy (volba „rezim“):
+#   • automaticky (výchozí): porovná obraz z aktuálního kódu (cesta .drv) s obrazem na serveru
+#     (manifest.json → obraz.drv). Stejný → obraz se nesestavuje ani nestahuje, vydá se jen web
+#     a aplikace. Jiný → sestaví se nový obraz (jádro linux-t2 se bere z mezipaměti, pokud se nezměnilo);
+#   • sestavit-obraz: nový obraz vždy;
+#   • web-a-aplikace: obraz zůstává na serveru (i kdyby se kód systému změnil), vydá se jen web a aplikace;
+#   • jen-kontrola-nixu / jen-mac / jen-win: jen kontrola Nixu, nebo jen jedna aplikace jako artefakt.
+# prevzit_beh = ID dřívějšího běhu: obraz se vezme z jeho artefaktu (golem-obraz, u starších golem-web).
+# Na server se nahrává jen s volbou „nahrat“. Části obrazu, které na serveru už jsou (stejný SHA-256),
+# se znovu neposílají; „nahrat_vse“ pošle všechno. Do obrazu jde jen nix/, agent/, installer/ a flake.*,
+# takže změna webu, Tvůrce nebo dokumentace obraz nemění.
 name: Vydání Golem OS
 
 on:
@@ -28,21 +29,20 @@ on:
         type: boolean
         default: false
       prevzit_beh:
-        description: "BEZ SESTAVOVÁNÍ OBRAZU: ID dřívějšího běhu s artefaktem golem-web (číslo na konci adresy běhu). Obraz a manifest se vezmou z něj, aplikace a web se obnoví z aktuálního kódu. Nechte prázdné pro běžné sestavení."
+        description: "BEZ SESTAVOVÁNÍ OBRAZU: ID dřívějšího běhu s artefaktem golem-obraz (u starších golem-web; číslo na konci adresy běhu). Obraz a manifest se vezmou z něj, aplikace a web se obnoví z aktuálního kódu. Nechte prázdné pro běžné sestavení."
         type: string
         default: ""
-      jen_mac:
-        description: "JEN APLIKACE PRO macOS: sestaví nativní Golem Tvůrce na macOS a uloží ho jako artefakt golem-tvurce-macos. Linux se nesestavuje, nic se nenahrává na server."
-        type: boolean
-        default: false
-      jen_win:
-        description: "JEN APLIKACE PRO WINDOWS: sestaví Golem Tvůrce s oknem na Windows, zkontroluje ho a uloží jako artefakt golem-tvurce-windows. Linux se nesestavuje, nic se nenahrává na server."
-        type: boolean
-        default: false
-      jen_nix:
-        description: "JEN KONTROLA NIXU (rychlá, minuty): zjistí dostupné modely a jejich kontrolní součty, vyhodnotí všechny konfigurace a sestaví vlastní malé derivace (motiv, tapety, modely). Obraz se nesestavuje, nic se nenahrává. Spusť před tříhodinovým sestavením obrazu."
-        type: boolean
-        default: false
+      rezim:
+        description: "Co sestavit. automaticky = nový obraz jen když se změnil systém (jinak jen web a aplikace)."
+        type: choice
+        default: automaticky
+        options:
+          - automaticky
+          - sestavit-obraz
+          - web-a-aplikace
+          - jen-kontrola-nixu
+          - jen-mac
+          - jen-win
   push:
     tags: ["v*"]
 
@@ -50,9 +50,14 @@ permissions:
   contents: read
   actions: read # stažení artefaktu z dřívějšího běhu
 
+# Dvě vydání nesmí nahrávat na server současně (manifest by mohl ukazovat na neúplná data).
+concurrency:
+  group: vydani
+  cancel-in-progress: false
+
 jobs:
   mac-aplikace:
-    if: ${{ !inputs.jen_win && !inputs.jen_nix }}
+    if: ${{ !contains(fromJSON('["jen-win","jen-kontrola-nixu"]'), inputs.rezim) }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -75,7 +80,7 @@ jobs:
           retention-days: 14
 
   win-aplikace:
-    if: ${{ !inputs.jen_mac && !inputs.jen_nix }}
+    if: ${{ !contains(fromJSON('["jen-mac","jen-kontrola-nixu"]'), inputs.rezim) }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -135,7 +140,7 @@ jobs:
 
   # Rychlá kontrola Nixu: najde chyby v konfiguraci dřív, než se tři hodiny sestavuje obraz.
   nix-kontrola:
-    if: ${{ inputs.jen_nix }}
+    if: ${{ inputs.rezim == 'jen-kontrola-nixu' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -150,6 +155,12 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+            trusted-users = root runner
+
+      - name: Zámek vstupů (flake.lock)
+        run: |
+          nix flake metadata
+          git diff --exit-code flake.lock || echo "::warning::Nix upravil flake.lock – commitni ho (výpis výše)."
 
       - name: Modely a jejich kontrolní součty (výpis do logu)
         run: |
@@ -182,13 +193,46 @@ jobs:
           nix build --print-build-logs --keep-going --no-link \
             .#branding .#plymouth-theme .#sddm-theme .#ai-modely
 
+      - name: Jádro pro Macy s T2 (klíč mezipaměti)
+        id: jadro
+        run: |
+          sys=$(nix eval --raw .#nixosConfigurations.portable.config.system.build.toplevel.drvPath)
+          drv=$(scripts/jadro-cache.sh drv "$sys")
+          echo "drv=$drv" >> "$GITHUB_OUTPUT"
+          echo "klic=jadro-$(basename "$drv" .drv)" >> "$GITHUB_OUTPUT"
+
+      - name: Načíst jádro z mezipaměti
+        id: jadro_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/jadro-cache
+          key: ${{ steps.jadro.outputs.klic }}
+
+      - name: Přenést jádro do /nix/store
+        if: ${{ steps.jadro_cache.outputs.cache-hit == 'true' }}
+        run: scripts/jadro-cache.sh nacist "${{ steps.jadro.outputs.drv }}" ~/jadro-cache
+
       - name: Sestavit systém bez obrazu (jádro, initrd, služby)
         run: |
           nix build --print-build-logs --no-link .#nixosConfigurations.portable.config.system.build.toplevel
 
+      - name: Uložit jádro do mezipaměti
+        id: jadro_ulozit
+        if: ${{ always() && steps.jadro.outputs.drv != '' && steps.jadro_cache.outputs.cache-hit != 'true' }}
+        run: |
+          scripts/jadro-cache.sh ulozit "${{ steps.jadro.outputs.drv }}" ~/jadro-cache
+          if ls ~/jadro-cache/*.narinfo >/dev/null 2>&1; then echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Uložit mezipaměť jádra
+        if: ${{ always() && steps.jadro_ulozit.outputs.ok == '1' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/jadro-cache
+          key: ${{ steps.jadro.outputs.klic }}
+
   vydani:
     needs: [mac-aplikace, win-aplikace]
-    if: ${{ !inputs.jen_mac && !inputs.jen_win && !inputs.jen_nix }}
+    if: ${{ !startsWith(inputs.rezim, 'jen-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -198,42 +242,126 @@ jobs:
         with:
           go-version: "1.24"
 
-      # --- Sestavení obrazu (přeskočí se, když se přebírá hotový artefakt) ----------------
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            system-features = nixos-test benchmark big-parallel kvm
+            trusted-users = root runner
+
+      - name: Zámek vstupů (flake.lock)
+        run: |
+          nix flake metadata
+          git diff --exit-code flake.lock || echo "::warning::Nix upravil flake.lock – commitni ho (výpis výše)."
+
+      # --- Rozhodnutí: nový obraz, obraz ze serveru, nebo z dřívějšího běhu -----------------
+      - name: Rozhodnout, jestli je potřeba nový obraz
+        id: plan
+        env:
+          REZIM: ${{ inputs.rezim || 'automaticky' }}
+          PREVZIT: ${{ inputs.prevzit_beh }}
+        run: |
+          drv=$(nix eval --raw .#packages.x86_64-linux.portable.drvPath)
+          zivy=$(curl -fsS --retry 3 "https://bein.cz/golem/manifest.json?nc=$(date +%s)" | jq -r '.obraz.drv // empty' || true)
+          if [ -n "$PREVZIT" ]; then obraz=beh; proc="obraz z běhu $PREVZIT"
+          else
+            case "$REZIM" in
+              sestavit-obraz) obraz=sestavit; proc="vyžádáno sestavení obrazu" ;;
+              web-a-aplikace) obraz=server; proc="vyžádáno jen web a aplikace" ;;
+              *) if [ -n "$zivy" ] && [ "$zivy" = "$drv" ]; then obraz=server; proc="systém se nezměnil"
+                 else obraz=sestavit; proc="systém se změnil (nebo manifest na serveru obraz.drv nemá)"; fi ;;
+            esac
+          fi
+          echo "obraz=$obraz" >> "$GITHUB_OUTPUT"
+          echo "drv=$drv" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Obraz: $obraz ($proc)"
+            echo "- z aktuálního kódu: \`$drv\`"
+            echo "- na serveru: \`${zivy:-neznámý}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Obraz: $obraz – $proc"
+          if [ "$obraz" = server ] && [ -n "$zivy" ] && [ "$zivy" != "$drv" ]; then
+            echo "::warning::Obraz na serveru není z aktuálního kódu systému (vyžádáno web-a-aplikace)."
+          fi
+
+      # --- Sestavení obrazu -------------------------------------------------------------------
       - name: Uvolnit místo na disku
-        if: ${{ !inputs.prevzit_beh }}
+        if: ${{ steps.plan.outputs.obraz == 'sestavit' }}
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           sudo docker image prune --all --force || true
           df -h /
 
       - name: Povolit KVM (sestavení obrazu běží ve virtuálním stroji)
-        if: ${{ !inputs.prevzit_beh }}
+        if: ${{ steps.plan.outputs.obraz == 'sestavit' }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 
-      - uses: cachix/install-nix-action@v31
-        if: ${{ !inputs.prevzit_beh }}
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
-            system-features = nixos-test benchmark big-parallel kvm
-
       - name: Testy (agent i Golem Tvůrce)
-        if: ${{ !inputs.prevzit_beh }}
+        if: ${{ steps.plan.outputs.obraz == 'sestavit' }}
         run: |
           nix build .#golem --print-build-logs
           cd tvurce && go test ./...
 
+      - name: Jádro pro Macy s T2 (klíč mezipaměti)
+        id: jadro
+        if: ${{ steps.plan.outputs.obraz == 'sestavit' }}
+        run: |
+          drv=$(scripts/jadro-cache.sh drv "${{ steps.plan.outputs.drv }}")
+          echo "drv=$drv" >> "$GITHUB_OUTPUT"
+          echo "klic=jadro-$(basename "$drv" .drv)" >> "$GITHUB_OUTPUT"
+          echo "Jádro: $drv"
+
+      - name: Načíst jádro z mezipaměti
+        id: jadro_cache
+        if: ${{ steps.jadro.outputs.drv != '' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/jadro-cache
+          key: ${{ steps.jadro.outputs.klic }}
+
+      - name: Přenést jádro do /nix/store
+        if: ${{ steps.jadro_cache.outputs.cache-hit == 'true' }}
+        run: scripts/jadro-cache.sh nacist "${{ steps.jadro.outputs.drv }}" ~/jadro-cache
+
       - name: Sestavit vydání
-        if: ${{ !inputs.prevzit_beh }}
+        if: ${{ steps.plan.outputs.obraz == 'sestavit' }}
+        env:
+          OBRAZ_DRV: ${{ steps.plan.outputs.drv }}
         run: |
           sudo apt-get install -y pigz
           scripts/vydat.sh
 
-      # --- Převzetí obrazu z dřívějšího běhu; aplikace a web z aktuálního kódu ------------
-      - name: Stáhnout obraz a manifest z dřívějšího běhu
-        if: ${{ inputs.prevzit_beh }}
+      # Jádro se uloží, i když sestavení obrazu potom selže (příště se už nekompiluje).
+      - name: Uložit jádro do mezipaměti
+        id: jadro_ulozit
+        if: ${{ always() && steps.jadro.outputs.drv != '' && steps.jadro_cache.outputs.cache-hit != 'true' }}
+        run: |
+          scripts/jadro-cache.sh ulozit "${{ steps.jadro.outputs.drv }}" ~/jadro-cache
+          if ls ~/jadro-cache/*.narinfo >/dev/null 2>&1; then echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Uložit mezipaměť jádra
+        if: ${{ always() && steps.jadro_ulozit.outputs.ok == '1' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/jadro-cache
+          key: ${{ steps.jadro.outputs.klic }}
+
+      # --- Převzetí obrazu z dřívějšího běhu -----------------------------------------------------
+      - name: Stáhnout obraz z dřívějšího běhu
+        id: obraz_beh
+        if: ${{ steps.plan.outputs.obraz == 'beh' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: golem-obraz
+          path: dist/golem
+          run-id: ${{ inputs.prevzit_beh }}
+          github-token: ${{ github.token }}
+
+      - name: Stáhnout obraz z dřívějšího běhu (starší běhy mají artefakt golem-web)
+        if: ${{ steps.plan.outputs.obraz == 'beh' && steps.obraz_beh.outcome == 'failure' }}
         uses: actions/download-artifact@v4
         with:
           name: golem-web
@@ -241,8 +369,27 @@ jobs:
           run-id: ${{ inputs.prevzit_beh }}
           github-token: ${{ github.token }}
 
+      # --- Obraz zůstává na serveru: nic se nestahuje, jen se ověří, že tam celý je -------------
+      - name: Vzít manifest ze serveru (obraz se nestahuje)
+        if: ${{ steps.plan.outputs.obraz == 'server' }}
+        run: |
+          mkdir -p dist/golem
+          curl -fsS --retry 3 "https://bein.cz/golem/manifest.json?nc=$(date +%s)" -o dist/golem/manifest.json
+          python3 - <<'PY'
+          import json, sys, urllib.request
+          m = json.load(open("dist/golem/manifest.json", encoding="utf-8"))
+          for c in m["obraz"]["casti"]:
+              req = urllib.request.Request(f"https://bein.cz/golem/{c['url']}", method="HEAD",
+                                           headers={"User-Agent": "GolemVydani"})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  n = int(r.headers.get("Content-Length", -1))
+              if n != c["velikost"]:
+                  sys.exit(f"Na serveru chybí nebo nesedí {c['url']} ({n} B, má být {c['velikost']} B)")
+              print("na serveru", c["url"], n, "B")
+          PY
+
       - name: Obnovit web a Tvůrce pro Linux z aktuálního kódu
-        if: ${{ inputs.prevzit_beh }}
+        if: ${{ steps.plan.outputs.obraz != 'sestavit' }}
         run: |
           cp -r web/. dist/golem/
           mkdir -p dist/golem/stahnout
@@ -282,13 +429,16 @@ jobs:
           python3 scripts/oznacit-web.py dist/golem "${GITHUB_SHA::7}"
 
       - name: Zkontrolovat vydání (obraz podle manifestu, aplikace, web)
+        env:
+          OBRAZ: ${{ steps.plan.outputs.obraz }}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, sys, zipfile
           root = "dist/golem"
           m = json.load(open(os.path.join(root, "manifest.json"), encoding="utf-8"))
           print("verze", m["verze"], "| částí:", len(m["obraz"]["casti"]))
-          for c in m["obraz"]["casti"]:
+          # Když obraz zůstává na serveru, ověřily se jeho části už tam (krok „Vzít manifest ze serveru“).
+          for c in ([] if os.environ["OBRAZ"] == "server" else m["obraz"]["casti"]):
               p = os.path.join(root, c["url"])
               if not os.path.isfile(p) or os.path.getsize(p) != c["velikost"]:
                   sys.exit(f"Chybí nebo má jinou velikost: {c['url']}")
@@ -348,12 +498,26 @@ jobs:
           print("web ok,", len(refs), "odkazovaných souborů")
           PY
 
-      - name: Uložit jako artefakt
+      # Obraz (8 GB) jen když se sestavil – pro prevzit_beh, kdyby nahrání selhalo. Web a aplikace vždy (malé).
+      - name: Uložit obraz jako artefakt
+        if: ${{ steps.plan.outputs.obraz == 'sestavit' }}
         uses: actions/upload-artifact@v4
         with:
-          name: golem-web
-          path: dist/golem
-          retention-days: 7
+          name: golem-obraz
+          path: |
+            dist/golem/obraz
+            dist/golem/manifest.json
+          retention-days: 14
+          compression-level: 0
+
+      - name: Uložit web a aplikace jako artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: golem-vydani
+          path: |
+            dist/golem
+            !dist/golem/obraz
+          retention-days: 14
 
       # --- Nahrání na server (jen s volbou „nahrat“) ------------------------------------------
       - name: Nahrát na bein.cz
@@ -373,5 +537,5 @@ jobs:
           lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" \
             -e "set ssl:verify-certificate yes; get manifest.json -o zive-manifest.json; bye" || true
           python3 scripts/lftp-prikazy.py dist/golem/manifest.json zive-manifest.json \
-            ${{ inputs.nahrat_vse && '--vse' || '' }} > prikazy.lftp
+            ${{ steps.plan.outputs.obraz == 'server' && '--bez-obrazu' || (inputs.nahrat_vse && '--vse' || '') }} > prikazy.lftp
           lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "source prikazy.lftp"

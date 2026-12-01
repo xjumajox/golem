@@ -175,7 +175,8 @@ class PruvodceTest(unittest.TestCase):
         done.unlink(missing_ok=True)
         self.srv.api("POST", "/api/hotovo", {"dokonceno": False})
         self.assertFalse(done.exists())
-        self.assertTrue(self.srv.st.done.is_set())
+        # Server nejdřív odpoví a až potom ohlásí konec (ať prohlížeč odpověď dostane), proto chvíli počkat.
+        self.assertTrue(self.srv.st.done.wait(2))
         self.srv.st.done.clear()
         self.srv.api("POST", "/api/hotovo", {"dokonceno": True})
         self.assertTrue(done.exists())

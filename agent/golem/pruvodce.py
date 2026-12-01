@@ -178,7 +178,7 @@ def build_status(cfg: dict[str, Any], llm: Ollama, jobs: "Jobs") -> dict[str, An
     ]
     core_ok = checks[0]["ok"] and checks[1]["ok"]
     return {
-        "verze": "0.3.0",
+        "verze": "0.3.1",
         "model_aktivni": active,
         "model_vestaveny": bundled,
         "kontroly": checks,

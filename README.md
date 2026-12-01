@@ -87,7 +87,7 @@ web. Engine je napsaný v Go jen se standardní knihovnou.
 - **macOS:** skutečná aplikace s vlastním oknem, ikonou v Docku a nabídkou (`tvurce/mac/`, Swift +
   WKWebView). Okno spustí engine (`golem-tvurce -okno`), zobrazí jeho stránku a při zavření ho
   ukončí. Při běžícím stahování nebo zápisu se před zavřením zeptá. Cizí odkazy otevře v prohlížeči.
-  Sestavuje se na macOS (`tvurce/build-mac.sh`, v CI vstup `jen_mac`), podepsaná je ad-hoc.
+  Sestavuje se na macOS (`tvurce/build-mac.sh`, v CI režim `jen-mac`), podepsaná je ad-hoc.
 - **Windows:** aplikace s vlastním oknem (Microsoft Edge WebView2, ve Windows 11 a aktualizovaném
   Windows 10 už je), s ikonou, názvem a údaji o verzi ve vlastnostech souboru. Okno je ve stejném
   procesu jako engine, zavření okna aplikaci ukončí a při běžícím stahování nebo zápisu se zeptá
@@ -128,18 +128,28 @@ Možnost A: **GitHub Actions** (doporučuji). Repozitář nahraj na GitHub a spu
 „Vydání Golem OS“. Aplikace Golem Tvůrce pro Windows a macOS se staví a zkoušejí na vlastních
 strojích (Windows a macOS runner: okno, ikona, verze) a do vydání jdou právě tyto otestované
 soubory. Linuxový stroj sestaví obraz (ve virtuálním stroji s KVM), Tvůrce pro Linux a web.
-Výsledek se uloží jako artefakt `golem-web` a zkontroluje (obraz podle manifestu, typ a velikost
-aplikací, shoda webu s kódem). Na server se nahraje jen s volbou **nahrat** (tajemství `FTP_SERVER`,
+Výsledek se zkontroluje (obraz podle manifestu, typ a velikost aplikací, shoda webu s kódem)
+a uloží jako artefakty `golem-vydani` (web a aplikace) a `golem-obraz` (jen když se obraz sestavoval). Na server se nahraje jen s volbou **nahrat** (tajemství `FTP_SERVER`,
 `FTP_USER`, `FTP_PASS`; manifest až nakonec). FTP účet musí mířit přímo do složky `bein.cz/golem/`,
 nahrává se do jeho kořene. Mazání se týká jen složek `obraz/` a `stahnout/`, jiné soubory
 v kořeni (třeba `.htaccess`) zůstanou.
 
-Další volby workflow:
-- **prevzit_beh** (ID dřívějšího běhu): obraz a manifest se vezmou z jeho artefaktu `golem-web`
-  a obraz se nesestavuje (ušetří hodiny). Aplikace a web se obnoví z aktuálního kódu. Doporučený
-  postup: nejdřív zkušební běh bez volby `nahrat`, zkontrolovat artefakt, pak stejný běh s `nahrat`.
-- **jen_mac**, **jen_win**: sestaví a zkontroluje jen jednu aplikaci a uloží ji jako artefakt
-  (`golem-tvurce-macos`, `golem-tvurce-windows`), nic dalšího.
+Volba **rezim**:
+- **automaticky** (výchozí): workflow porovná obraz z aktuálního kódu (cesta `.drv`) s obrazem na
+  serveru (`manifest.json` → `obraz.drv`). Když se systém nezměnil, obraz se nesestavuje ani
+  nestahuje a vydá se jen web a aplikace (minuty). Do obrazu jde jen `nix/`, `agent/`, `installer/`
+  a `flake.*`, takže změna webu, Tvůrce nebo dokumentace nový obraz nevyvolá.
+- **sestavit-obraz**: nový obraz vždy. Jádro pro Macy s T2 (kompilace ~2 h) se bere z mezipaměti
+  GitHub Actions, dokud se nezmění `flake.lock`.
+- **web-a-aplikace**: obraz zůstává na serveru, i kdyby se kód systému změnil.
+- **jen-kontrola-nixu**, **jen-mac**, **jen-win**: rychlá kontrola Nixu, nebo jen jedna aplikace jako
+  artefakt (`golem-tvurce-macos`, `golem-tvurce-windows`).
+
+**prevzit_beh** (ID dřívějšího běhu): obraz se vezme z jeho artefaktu `golem-obraz` (u starších běhů
+`golem-web`), třeba když sestavení prošlo a selhalo až nahrávání.
+
+Verze nixpkgs a nixos-hardware jsou zamčené ve `flake.lock` (sestavení je opakovatelné). Aktualizace
+systému = `nix flake update`, commit a vydání (obraz se pak sestaví znovu).
 
 Možnost B: **vlastní Linux s Nixem a KVM**:
 ```bash
@@ -303,7 +313,7 @@ Verze 0.3 (Plasma v motivu Golem OS, tichý start, vestavěná AI, průvodce):
 - 51 testů agenta prochází, včetně průvodce (zabezpečení stránky, pravdivý stav AI, stahování s kontrolním
   součtem, pevný seznam stránek nastavení) a automatického přihlášení z prvního startu.
 - Konfigurace (přenosný obraz, ISO, příklady CPU/NVIDIA/AMD) se vyhodnotí a vlastní derivace
-  (motiv, tapety, animace, modely s pevnými otisky) se sestaví v CI úlohou `jen_nix`.
+  (motiv, tapety, animace, modely s pevnými otisky) se sestaví v CI režimem `jen-kontrola-nixu`.
 - Skript bootovací animace jsem načetl do Plymouthu 24.004 (renderer X11 pod Xvfb) bez chyby, vykreslil
   animaci i hlášení v češtině. Zadání hesla (šifrovaný disk) se touto zkouškou ověřit nepodařilo.
 - Zápis na macOS prošel na Catalině 10.15.8 až do konce včetně kontroly čtením zpět, Mac z disku nabootoval.
@@ -312,7 +322,7 @@ Neověřené u 0.3: start nového obrazu na hardwaru (tichý start, přihlášen
 chod vestavěného modelu v Ollamě (propojení souborů z /nix/store), kopírování firmwaru T2 na Macu.
 
 Verze 0.2 (přenosná verze, probouzecí slovo, Golem Tvůrce, web):
-- 35 testů agenta prochází, včetně probouzecího slova s hlasovým potvrzením (s napodobeným
+- 57 testů agenta prochází, včetně probouzecího slova s hlasovým potvrzením (s napodobeným
   mikrofonem a Voskem), výběru modelu podle hardwaru a prvního spuštění.
 - Testy Golem Tvůrce procházejí: SHA-512 crypt proti OpenSSL i oficiálním vektorům,
   stahování s přerušením a navázáním, zápis s vepsáním uživatele, odmítnutí změněného

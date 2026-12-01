@@ -53,14 +53,18 @@ web/                         web pro bein.cz/golem podle „GOLEM OS Web Design 
                              index.html + web.css + web.js, fonty/ (OFL, místní), obr/ (hero, mockupy, ikony, skutečné snímky
                              průvodce a Tvůrce), demo/komora.html (simulace Komory z designu), styleguide.html
 scripts/pripravit-motiv.py    z grafického manuálu (GOLEM_OS_Handoff) vyrobí nix/motiv/ (zmenšené podklady, snímky animace)
-scripts/modely-kandidati.txt, soubory-kandidati.txt  seznamy pro úlohu jen_nix (zjištění otisků modelů)
+scripts/modely-kandidati.txt, soubory-kandidati.txt  seznamy pro režim jen-kontrola-nixu (zjištění otisků modelů)
 scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částech, manifest, aplikace, web)
 scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné části obrazu (SHA-256 z manifestu na serveru)
 .github/workflows/vydani.yml vydání na GitHub Actions: úlohy mac-aplikace (macOS) a win-aplikace (Windows) staví a zkouší
                              aplikace, úloha vydani (Linux, KVM) sestaví obraz a složí vydání; FTP jen s volbou `nahrat`
                              (tajemství FTP_SERVER/FTP_USER/FTP_PASS; účet míří přímo do bein.cz/golem/, nahrává se do
                              jeho kořene; části obrazu se stejným SHA-256 jako na serveru se nenahrávají, `nahrat_vse` to vypne);
-                             `prevzit_beh` = obraz z dřívějšího běhu bez sestavování
+                             `prevzit_beh` = obraz z dřívějšího běhu bez sestavování; volba `rezim` (výchozí
+                             automaticky: nový obraz jen když se změnil `.drv` obrazu proti `obraz.drv` na serveru)
+scripts/jadro-cache.sh       mezipaměť jádra linux-t2 mezi běhy CI (actions/cache, klíč = .drv jádra)
+scripts/oznacit-web.py       doplní číslo sestavení do odkazů na web.css/web.js
+agent/golem/diagnostika.py   golem --diagnostika: co zpomaluje konkrétní počítač (grafika, USB, paměť, start, model)
 ```
 
 ## Důležité invarianty (nerozbít)
@@ -73,16 +77,21 @@ scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné část
   ve `flake.nix` (`portableFlakeLock`). Po změnách to ověř: vyhodnoť
   `nixosConfigurations.portable.config.system.build.toplevel.drvPath` a porovnej ho s
   `nixosConfigurations.golem` ve složce, kam zkopíruješ `_module.specialArgs.golemFlakeNix`,
-  `nix/portable/*` a repozitář jako `golem-os/`.
+  `nix/portable/*` a filtrovaný zdroj (`src` ve `flake.nix`: jen nix/, agent/, installer/, flake.*) jako `golem-os/`.
 - **Vestavěná AI je zamčená otisky**: manifest modelu Ollamy v `nix/ai/*.manifest.json` je přesná kopie z registru
   a blobs se berou podle `sha256` z něj; Whisper/Piper/Vosk mají `hash` v `nix/ai-modely.nix`. Změna modelu =
-  nový manifest (zjistí ho úloha `jen_nix`), úprava `ai-modely.nix` a `tierModels.nano` v `module.nix`
+  nový manifest (zjistí ho režim `jen-kontrola-nixu`), úprava `ai-modely.nix` a `tierModels.nano` v `module.nix`
   (musí být stejný model: `bundledModel`) a `tier_models` v `agent/golem/config.py`.
 - **Tichý start**: `boot.loader.timeout = 0`, nabídka jen po stisku mezerníku (T2: `extraInstallCommands` a Tvůrce
   nastaví `timeout 4`, když je na ESP firmware z macOS). ESP má 1 GB: `configurationLimit = 5`, záchranný režim
   (`specialisation.zachrana`) musí mít stejné jádro a initrd jako běžná položka, jinak se ESP zbytečně plní.
 - NixOS 26.11: initrd je jen systemd (scripted stage 1 je pryč), Plasma 6.8 má jen Wayland (SDDM greeter běží na X11 záměrně),
   `services.journald.settings.Journal` místo `extraConfig`.
+- **`flake.lock` je v gitu** (nixpkgs + nixos-hardware zamčené): sestavení je opakovatelné, klíč mezipaměti jádra
+  i porovnání `obraz.drv` dávají smysl. Aktualizace = `nix flake update` + commit + nové vydání. Proxy v cloudové
+  relaci github.com/NixOS nepustí, zámek proto upravuj v CI (krok „Zámek vstupů“ vypíše, co Nix změnil).
+- **Do obrazu jde jen `nix/`, `agent/`, `installer/`, `flake.*`** (`src` ve `flake.nix`). Cokoli dalšího by měnilo
+  obraz (a nutilo uživatele stahovat 8 GB) při každé změně webu nebo Tvůrce.
 - Pevná UUID: kořen `6f1e3a2c-0d5b-4c7e-9a41-60e14c0b5e11`, ESP partuuid
   `1c06f03b-704e-4657-b9cd-681a087a2fdc` (výchozí hodnota z make-disk-image).
 - **Web (`web/`)**: obrazovky v záložkách jsou buď skutečné (průvodce, Tvůrce: `data-kind="skutecne"`), nebo mockupy z designu
@@ -111,10 +120,10 @@ scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné část
 ## Testy a kontroly
 
 ```bash
-cd agent && python3 -m unittest discover -s tests      # 35 testů (falešná Ollama, falešný mikrofon/Vosk)
+cd agent && python3 -m unittest discover -s tests      # 57 testů (falešná Ollama, falešný mikrofon/Vosk)
 cd tvurce && go test ./... && for o in linux darwin windows; do GOOS=$o go vet ./...; done
 tvurce/build.sh /tmp/out                                # Windows .exe, Linux, macOS (jen záložní verze v prohlížeči)
-tvurce/build-mac.sh /tmp/out                            # skutečná macOS aplikace (okno), jen na macOS; v CI: vstup jen_mac
+tvurce/build-mac.sh /tmp/out                            # skutečná macOS aplikace (okno), jen na macOS; v CI: režim jen-mac
 nix eval .#packages.x86_64-linux.portable.drvPath       # obraz; .#iso, .#golem, .#tvurce podobně
 shellcheck installer/golem-instalace.sh scripts/vydat.sh tvurce/build.sh
 ```
@@ -132,7 +141,7 @@ konfigurace (ISO, přenosný obraz včetně mac-t2, příklady CPU/NVIDIA/AMD) s
 **Stav 0.3 (2026-11-30, vydáno z `main` 74a5367):** Plasma 6 v motivu Golem OS, tichý start s animací, vestavěná AI
 (qwen3.5:2b, Whisper small, Piper, Vosk), nový průvodce, Tvůrce a web v novém vzhledu, automatické přihlášení pro disk
 s Bluetooth periferiemi. Viz `README.md` („Co je ověřené“). Rychlá kontrola Nixu: workflow `Vydání Golem OS` se vstupem
-`jen_nix` (minuty); plné sestavení obrazu trvá hodiny. Místně jde vyhodnotit konfiguraci: klon `nixpkgs` (nixos-26.11)
+`jen-kontrola-nixu` (minuty); plné sestavení obrazu trvá hodiny (bez mezipaměti jádra). Místně jde vyhodnotit konfiguraci: klon `nixpkgs` (nixos-26.11)
 + zástupný `nixos-hardware`, `nix eval --override-input …` (nové soubory musí být v gitu: `git add`).
 
 **Vydání 0.3 na bein.cz:** run 46505823283 (celý běh včetně sestavení obrazu a nahrání trval 2 h 32 min). Na serveru jsou
@@ -203,9 +212,9 @@ se smazal cizí `GolemTvurce-macOSold.zip`). Potom vydána jen oprava zápisu na
    zapisovač přes Terminál (`sudo golem-tvurce zapis -uloha …`).
    Nativní okno macOS (`tvurce/mac`): v CI na macOS runneru prošlo `--self-test` (okno načte stránku
    enginu, ping 200, ad-hoc podpis platný). **Na skutečné Catalině 10.15 neověřeno.** Zbývá: zařadit
-   macOS aplikaci do vydání (dosud jen artefakt `golem-tvurce-macos` přes vstup `jen_mac`; v `stahnout/`
+   macOS aplikaci do vydání (dosud jen artefakt `golem-tvurce-macos` přes režim `jen-mac`; v `stahnout/`
    je pořád záložní verze v prohlížeči).
-   Okno Windows (`window_windows.go`): na Windows runneru v CI (vstup `jen_win`) prošlo: vlastnosti souboru
+   Okno Windows (`window_windows.go`): na Windows runneru v CI (režim `jen-win`) prošlo: vlastnosti souboru
    (produkt, verze, ikona) a `-zkouska-okna` (WebView2 157, stránka načtena, ping 200, ikona z prostředků).
    Windows `.exe` z běžného vydání (`build.sh` z Linuxu) má okno taky. **Na skutečném PC neověřeno**
    (UAC a zápis na disk z okna, počítač bez WebView2 = záložní prohlížeč, SmartScreen u nepodepsané aplikace).

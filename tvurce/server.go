@@ -49,13 +49,13 @@ func (s *server) notifyBusy(b bool) {
 }
 
 type createReq struct {
-	DiskID   string `json:"disk"`
-	DiskSize int64  `json:"velikost"`
-	FullName string `json:"jmeno"`
-	User     string `json:"uzivatel"`
-	Password string `json:"heslo"`
-	Firmware bool   `json:"firmware"`
-	Autologin bool  `json:"autologin"`
+	DiskID    string `json:"disk"`
+	DiskSize  int64  `json:"velikost"`
+	FullName  string `json:"jmeno"`
+	User      string `json:"uzivatel"`
+	Password  string `json:"heslo"`
+	Firmware  bool   `json:"firmware"`
+	Autologin bool   `json:"autologin"`
 }
 
 func newServer(manifestURL string) *server {
@@ -63,6 +63,7 @@ func newServer(manifestURL string) *server {
 	rand.Read(b)
 	s := &server{token: hex.EncodeToString(b), manifestURL: manifestURL, lastSeen: time.Now()}
 	go s.loadManifest()
+	go macFirmwareAvailable() // pomalé zjištění čipu T2 na Macu předem, ať nezdrží první obrazovku
 	return s
 }
 
@@ -151,14 +152,17 @@ func (s *server) routes() http.Handler {
 }
 
 func (s *server) handleStatus(w http.ResponseWriter, r *http.Request) {
+	// Zjištění čipu T2 (system_profiler) trvá na Macu i několik vteřin, proto mimo zámek serveru;
+	// spouští se už při startu aplikace (warmUp), takže sem obvykle přijde hotové.
+	firmware, t2 := macFirmwareAvailable(), macIsT2()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	resp := map[string]any{
 		"verze_aplikace":   appVersion,
 		"sestaveni":        map[string]string{"commit": buildCommit, "cas": buildTime},
 		"system":           runtime.GOOS,
-		"mac_firmware":     macFirmwareAvailable(),
-		"mac_t2":           macIsT2(),
+		"mac_firmware":     firmware,
+		"mac_t2":           t2,
 		"chyba_manifestu":  s.manifestErr,
 		"pracuji":          s.busy,
 		"adresa_manifestu": s.manifestURL,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sestaví příkazy pro lftp, které nahrají vydání na server a nepřenášejí zbytečně velké části obrazu.
 
-    lftp-prikazy.py dist/golem/manifest.json zive-manifest.json [--vse] > prikazy.lftp
+    lftp-prikazy.py dist/golem/manifest.json zive-manifest.json [--vse | --bez-obrazu] > prikazy.lftp
 
 Obraz je rozdělený na části (manifest.json: obraz.casti[] s velikostí a SHA-256). Část, která je
 v živém manifestu na serveru stejná (adresa, velikost i SHA-256), se nenahrává; změněné nebo nové
@@ -9,6 +9,9 @@ v živém manifestu na serveru stejná (adresa, velikost i SHA-256), se nenahrá
 zadáno --vse, nahraje se všechno. Pořadí: nejdřív změněné části, aplikace a web, pak manifest.json
 a až potom se z obraz/ smažou soubory, které v novém manifestu nejsou (staré části). Server tak
 po celou dobu nahrávání ukazuje na úplné vydání. Aplikace a web jsou malé, nahrávají se vždy.
+
+--bez-obrazu: vydání jen webu a aplikací, obraz na serveru zůstává. Složky obraz/ se příkazy vůbec
+nedotknou (nic se nenahraje ani nesmaže) a nový manifest musí mít stejné části jako ten na serveru.
 """
 import json
 import os
@@ -33,6 +36,7 @@ def regex(nazev):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     vse = "--vse" in sys.argv
+    bez_obrazu = "--bez-obrazu" in sys.argv
     if len(args) != 2:
         sys.exit(__doc__)
     novy_path, zivy_path = args
@@ -40,6 +44,18 @@ def main():
     nove, zive = casti(novy_path), ({} if vse else casti(zivy_path))
     if not nove:
         sys.exit("v novém manifestu nejsou části obrazu")
+
+    if bez_obrazu:
+        if casti(zivy_path) != nove:
+            sys.exit("--bez-obrazu: části obrazu v novém manifestu nesouhlasí se serverem, nic nenahrávám")
+        print("Obraz zůstává na serveru beze změny, nahraju jen web, aplikace a manifest.", file=sys.stderr)
+        print("set ssl:verify-certificate yes")
+        print("set cmd:fail-exit yes")
+        print(f"mirror -R --no-perms --verbose --exclude manifest.json -x '^obraz/' -x '^stahnout/' {dist} .")
+        print(f"mirror -R --no-perms --verbose --delete {dist}/stahnout stahnout")
+        print(f"put -O . {dist}/manifest.json")
+        print("bye")
+        return
 
     beze_zmeny = [u for u, v in nove.items() if zive.get(u) == v]
     nahrat = [u for u in nove if u not in beze_zmeny]
