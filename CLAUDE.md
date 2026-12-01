@@ -57,7 +57,7 @@ scripts/modely-kandidati.txt, soubory-kandidati.txt  seznamy pro režim jen-kont
 scripts/vydat.sh             sestaví dist/golem/ k nahrání (obraz po částech, manifest, aplikace, web)
 scripts/lftp-prikazy.py      příkazy pro lftp: nahrává jen změněné části obrazu (SHA-256 z manifestu na serveru)
 .github/workflows/vydani.yml vydání na GitHub Actions: úlohy mac-aplikace (macOS) a win-aplikace (Windows) staví a zkouší
-                             aplikace, úloha vydani (Linux, KVM) sestaví obraz a složí vydání; FTP jen s volbou `nahrat`
+                             aplikace, úloha obraz (Linux, KVM) sestaví obraz souběžně s nimi (nečeká na volný Mac) a úloha vydani složí a nahraje vydání; FTP jen s volbou `nahrat`
                              (tajemství FTP_SERVER/FTP_USER/FTP_PASS; účet míří přímo do složky webu golem.bein.cz, nahrává se do
                              jeho kořene; části obrazu se stejným SHA-256 jako na serveru se nenahrávají, `nahrat_vse` to vypne);
                              `prevzit_beh` = obraz z dřívějšího běhu bez sestavování; volba `rezim` (výchozí

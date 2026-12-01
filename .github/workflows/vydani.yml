@@ -3,7 +3,8 @@
 # Spuštění: záložka Actions → „Vydání Golem OS“ → Run workflow (nebo push značky v*).
 #
 # Aplikace Golem Tvůrce pro Windows a macOS se staví a zkouší na vlastních strojích (Windows
-# a macOS runner: okno, ikona, verze) a do vydání jdou právě tyto otestované soubory.
+# a macOS runner: okno, ikona, verze) a do vydání jdou právě tyto otestované soubory. Obraz staví
+# úloha obraz souběžně s nimi; úloha vydani pak všechno složí, zkontroluje a nahraje.
 #
 # Režimy (volba „rezim“):
 #   • automaticky (výchozí): porovná obraz z aktuálního kódu (cesta .drv) s obrazem na serveru
@@ -243,11 +244,15 @@ jobs:
           path: ~/jadro-cache
           key: ${{ steps.jadro.outputs.klic }}
 
-  vydani:
-    needs: [mac-aplikace, win-aplikace]
+  # Obraz se sestavuje hned (nečeká na aplikace pro macOS a Windows). Když potom selže jen
+  # úloha aplikace (např. GitHub nemá volný Mac), „Re-run failed jobs“ obraz znovu nestaví.
+  obraz:
     if: ${{ !startsWith(inputs.rezim, 'jen-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    outputs:
+      obraz: ${{ steps.plan.outputs.obraz }}
+      drv: ${{ steps.plan.outputs.drv }}
     steps:
       - uses: actions/checkout@v4
 
@@ -373,10 +378,40 @@ jobs:
           path: ~/jadro-cache
           key: ${{ steps.jadro.outputs.klic }}
 
+      # Obraz (8 GB) jen když se sestavil: převezme ho úloha vydani (a prevzit_beh, kdyby nahrání selhalo).
+      - name: Uložit obraz jako artefakt
+        if: ${{ steps.plan.outputs.obraz == 'sestavit' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: golem-obraz
+          path: |
+            dist/golem/obraz
+            dist/golem/manifest.json
+          retention-days: 14
+          compression-level: 0
+
+  vydani:
+    needs: [obraz, mac-aplikace, win-aplikace]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Vzít sestavený obraz z úlohy obraz
+        if: ${{ needs.obraz.outputs.obraz == 'sestavit' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: golem-obraz
+          path: dist/golem
+
       # --- Převzetí obrazu z dřívějšího běhu -----------------------------------------------------
       - name: Stáhnout obraz z dřívějšího běhu
         id: obraz_beh
-        if: ${{ steps.plan.outputs.obraz == 'beh' }}
+        if: ${{ needs.obraz.outputs.obraz == 'beh' }}
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
@@ -386,7 +421,7 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Stáhnout obraz z dřívějšího běhu (starší běhy mají artefakt golem-web)
-        if: ${{ steps.plan.outputs.obraz == 'beh' && steps.obraz_beh.outcome == 'failure' }}
+        if: ${{ needs.obraz.outputs.obraz == 'beh' && steps.obraz_beh.outcome == 'failure' }}
         uses: actions/download-artifact@v4
         with:
           name: golem-web
@@ -396,7 +431,7 @@ jobs:
 
       # --- Obraz zůstává na serveru: nic se nestahuje, jen se ověří, že tam celý je -------------
       - name: Vzít manifest ze serveru (obraz se nestahuje)
-        if: ${{ steps.plan.outputs.obraz == 'server' }}
+        if: ${{ needs.obraz.outputs.obraz == 'server' }}
         run: |
           mkdir -p dist/golem
           curl -fsS --retry 3 "https://golem.bein.cz/manifest.json?nc=$(date +%s)" -o dist/golem/manifest.json
@@ -413,8 +448,7 @@ jobs:
               print("na serveru", c["url"], n, "B")
           PY
 
-      - name: Obnovit web a Tvůrce pro Linux z aktuálního kódu
-        if: ${{ steps.plan.outputs.obraz != 'sestavit' }}
+      - name: Web a Tvůrce pro Linux z aktuálního kódu
         run: |
           cp -r web/. dist/golem/
           mkdir -p dist/golem/stahnout
@@ -455,7 +489,7 @@ jobs:
 
       - name: Zkontrolovat vydání (obraz podle manifestu, aplikace, web)
         env:
-          OBRAZ: ${{ steps.plan.outputs.obraz }}
+          OBRAZ: ${{ needs.obraz.outputs.obraz }}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, sys, zipfile
@@ -523,18 +557,6 @@ jobs:
           print("web ok,", len(refs), "odkazovaných souborů")
           PY
 
-      # Obraz (8 GB) jen když se sestavil – pro prevzit_beh, kdyby nahrání selhalo. Web a aplikace vždy (malé).
-      - name: Uložit obraz jako artefakt
-        if: ${{ steps.plan.outputs.obraz == 'sestavit' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: golem-obraz
-          path: |
-            dist/golem/obraz
-            dist/golem/manifest.json
-          retention-days: 14
-          compression-level: 0
-
       - name: Uložit web a aplikace jako artefakt
         uses: actions/upload-artifact@v4
         with:
@@ -562,7 +584,7 @@ jobs:
           lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" \
             -e "set ssl:verify-certificate yes; get manifest.json -o zive-manifest.json; bye" || true
           python3 scripts/lftp-prikazy.py dist/golem/manifest.json zive-manifest.json \
-            ${{ steps.plan.outputs.obraz == 'server' && '--bez-obrazu' || (inputs.nahrat_vse && '--vse' || '') }} > prikazy.lftp
+            ${{ needs.obraz.outputs.obraz == 'server' && '--bez-obrazu' || (inputs.nahrat_vse && '--vse' || '') }} > prikazy.lftp
           lftp -u "$FTP_USER,$FTP_PASS" "$FTP_SERVER" -e "source prikazy.lftp"
 
           # Přesměrování staré adresy bein.cz/golem/ na golem.bein.cz: do .htaccess na serveru se vloží
